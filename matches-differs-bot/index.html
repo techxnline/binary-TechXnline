@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="../assets/theme.js"></script>
-<title>Matches / Differs Cold-Digit Bot – V75 (1s)</title>
+<title>Matches / Differs Cold-Digit Bot – Deriv Volatility indices</title>
 <style>
   :root { --bg:#0e0e0e; --card:#181818; --line:#2c2c2c; --text:#eaeaea; --muted:#9a9a9a;
           --red:#ff444f; --green:#4bb4b3; --win:#21c07a; --loss:#ff5a5f; --cold:#f5a623;
@@ -164,12 +164,23 @@
       <label class="f"><span>Connection</span><select id="apiMode"><option value="new">New API (PAT)</option><option value="legacy">Legacy API</option></select></label>
       <label class="f"><span>Symbol</span>
         <select id="symbol">
-          <option value="1HZ75V">Volatility 75 (1s)</option>
+          <optgroup label="1-second indices">
           <option value="1HZ10V">Volatility 10 (1s)</option>
+          <option value="1HZ15V">Volatility 15 (1s)</option>
           <option value="1HZ25V">Volatility 25 (1s)</option>
+          <option value="1HZ30V">Volatility 30 (1s)</option>
           <option value="1HZ50V">Volatility 50 (1s)</option>
+          <option value="1HZ75V">Volatility 75 (1s)</option>
+          <option value="1HZ90V">Volatility 90 (1s)</option>
           <option value="1HZ100V">Volatility 100 (1s)</option>
+          </optgroup>
+          <optgroup label="2-second indices">
+          <option value="R_10">Volatility 10</option>
+          <option value="R_25">Volatility 25</option>
+          <option value="R_50">Volatility 50</option>
           <option value="R_75">Volatility 75</option>
+          <option value="R_100">Volatility 100</option>
+          </optgroup>
         </select></label>
       <label class="f"><span>Contract</span><select id="mode"><option value="DIFFERS">Differs</option><option value="MATCHES">Matches</option></select></label>
     </div></details>
@@ -257,6 +268,9 @@
     try { saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) {}
     var s = Object.assign({}, S.DEFAULTS, saved);
     FIELDS.forEach(function (f) { $(f).value = s[f]; });
+    // each tab keeps its own market, so several tabs can run different indices
+    try { var tabSym = sessionStorage.getItem(STORE_KEY + '-symbol'); if (tabSym) $('symbol').value = tabSym; } catch (e) {}
+    if (!$('symbol').value) $('symbol').value = S.DEFAULTS.symbol;
     $('stopAboveTrigger').checked = s.stopAboveTrigger !== false;
     $('newDigitAfterMax').checked = s.newDigitAfterMax !== false;
     $('stopAbovePct').disabled = !$('stopAboveTrigger').checked;
@@ -270,6 +284,7 @@
     s.newDigitAfterMax = $('newDigitAfterMax').checked;
     s.sampleSize = Math.round(s.sampleSize); s.runsPerSignal = Math.round(s.runsPerSignal); s.duration = Math.round(s.duration);
     localStorage.setItem(STORE_KEY, JSON.stringify(s));
+    try { sessionStorage.setItem(STORE_KEY + '-symbol', s.symbol); } catch (e) {}
     if ($('rememberToken').checked) localStorage.setItem(STORE_KEY + '-token', $('token').value.trim());
     else localStorage.removeItem(STORE_KEY + '-token');
     return s;
@@ -656,7 +671,55 @@
   };
   $('stopBtn').onclick = $('stopBtnTop').onclick = function () { if (running) stop('Stopped by user'); };
   $('resetBtn').onclick = function () { localStorage.removeItem(STORE_KEY); loadSettings(); settings = readSettings(); renderDigits(); refreshPanels(); };
-  FIELDS.forEach(function (f) { $(f).addEventListener('change', function () { if (!running) { settings = readSettings(); renderDigits(); } }); });
+  FIELDS.concat(['stopAboveTrigger','newDigitAfterMax']).forEach(function (f) { $(f).addEventListener('change', function () { if (!running) { settings = readSettings(); renderDigits(); } }); });
+
+  // ---------- settings shared by every open tab ----------
+  // A change saved in one tab is copied into the others, running bots included.
+  // The market and the connection stay per tab.
+  var PER_TAB = ['symbol','apiMode','appId','accountType','accountId','currency'];
+  var LABELS = { minPct:'Entry min %', threshold:'Entry max %', stopAbovePct:'Stop above %', stopAboveTrigger:'Stop runs above %',
+    sampleSize:'Ticks analysed', runsPerSignal:'Max runs', newDigitAfterMax:'Wait for a different digit', duration:'Duration',
+    stake:'Stake', maxStake:'Max stake', stopLoss:'Stop loss', takeProfit:'Take profit', martingaleMode:'Martingale',
+    recoveryDigit:'Martingale digit', recoveryDuration:'Martingale ticks', maxRecoverySteps:'Max martingale trades',
+    martingale:'Multiplier', maxConsecLosses:'Losses in a row', logClear:'Auto-clear log', mode:'Contract' };
+  window.addEventListener('storage', function (e) {
+    if (e.key !== STORE_KEY || !e.newValue) return;
+    var incoming; try { incoming = JSON.parse(e.newValue); } catch (err) { return; }
+    var current = running ? settings : readFormOnly();
+    var changed = Object.keys(LABELS).filter(function (k) { return k in incoming && String(incoming[k]) !== String(current[k]); });
+    if (!changed.length) return;
+    // show the new values in this tab's form (its market is left alone)
+    var keepSym = $('symbol').value;
+    var typing = document.activeElement && document.activeElement.id;   // never overwrite a field being edited here
+    FIELDS.forEach(function (f) { if (PER_TAB.indexOf(f) < 0 && f in incoming && f !== typing) $(f).value = incoming[f]; });
+    if ('stopAboveTrigger' in incoming) $('stopAboveTrigger').checked = !!incoming.stopAboveTrigger;
+    if ('newDigitAfterMax' in incoming) $('newDigitAfterMax').checked = !!incoming.newDigitAfterMax;
+    $('symbol').value = keepSym;
+    $('stopAbovePct').disabled = running || !$('stopAboveTrigger').checked;
+    refreshPanels();
+    var desc = changed.map(function (k) { return LABELS[k] + ' ' + current[k] + ' → ' + incoming[k]; }).join(', ');
+    if (!running) { settings = readFormOnly(); renderDigits(); log('Settings updated from another tab: ' + desc); return; }
+    var next = Object.assign({}, settings);
+    changed.forEach(function (k) { next[k] = incoming[k]; });
+    var err = validate(next);
+    if (err) {
+      log('Settings from another tab NOT applied (' + err + ') – this bot keeps its current settings');
+      // put the running values back in the form
+      changed.forEach(function (k) { if ($(k).type === 'checkbox') $(k).checked = !!settings[k]; else $(k).value = settings[k]; });
+      refreshPanels();
+      return;
+    }
+    settings = next;
+    log('⟳ Settings updated from another tab and applied to this running bot: ' + desc);
+    renderStats(); renderDigits();
+  });
+  /* The form's values without saving them (so a synced change is not echoed back). */
+  function readFormOnly() {
+    var s = Object.assign({}, S.DEFAULTS);
+    FIELDS.forEach(function (f) { s[f] = NUMERIC.indexOf(f) >= 0 ? Number($(f).value) : $(f).value; });
+    s.stopAboveTrigger = $('stopAboveTrigger').checked; s.newDigitAfterMax = $('newDigitAfterMax').checked;
+    return s;
+  }
 
 
   // ---------- folding, stake chips, risk preview ----------
