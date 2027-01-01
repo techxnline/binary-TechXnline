@@ -10,14 +10,17 @@ The old `ws.derivws.com` v3 API is still selectable as "Legacy", but Deriv now r
 1. Streams **Volatility 75 (1s) Index** (`1HZ75V`) ticks and keeps the last 1000 last-digits.
 2. On every tick it computes each digit's frequency. When a digit is between **8.0% and 8.3%**
    (both adjustable: *Entry min %* / *Entry max %*), it **trades that digit immediately**.
-   If two or more digits are in that range, it picks the one with the **lowest %** and keeps trading (no pause).
+   If two or more digits are in that range at the same time, the bot **pauses**: no new signal starts and runs in progress
+   stop (an open contract still settles) until only one digit is in range (*Pause while 2 or more digits are in range*, on by default).
+   With that box unticked it trades the digit with the **lowest %** instead.
 3. Each signal gets **at most 5 runs** (*Max runs per signal*) on that digit (**Differs** by default, or **Matches**),
-   each lasting **2 ticks**. If the digit rises **above the stop %** (*Stop runs when digit > %*, default 8.3, editable, at least the entry max), the runs pause (an open contract still settles);
+   each lasting **2 ticks**. If the digit rises **above the pause %** (*Pause runs if digit rises above %*, default 8.3, at least the entry max; empty = off), the runs pause (an open contract still settles);
    if it comes back into range before another digit signals, the same signal carries on from where it stopped,
    so one digit never gets more than 5 runs in a row.
-4. After its 5 runs, that digit is skipped until a **different digit** reaches the range
-   (*After max runs, wait for a different digit*). The bot keeps running the whole time.
-   Once another digit has had its turn, the first one can signal again.
+4. After its 5 runs, that digit sits out until **N different digits** have had a signal
+   (*After max runs, wait for other digits*, default 1; 0 = no waiting). The bot keeps running the whole time.
+   Once enough other digits have had their turn, the first one can signal again.
+   Each of these settings has an **ⓘ** button that explains it on hover (mouse) or tap (touch).
 5. **Logs**: each signal starts with a `════ Signal #n ════` header, and each trade logs `▶ Signal #n run k/5: bought…`
    then `✔ WON` / `✖ LOST` with the exit digit and total P/L. *Auto-clear log* wipes the log at each new signal
    (default), at each run, or never.
@@ -37,7 +40,7 @@ the losses are won back; then the bot returns to normal scanning. *Martingale di
 the same digit as the lost trade (default) or the coldest digit at that moment. Stop loss and max stake still apply.
 
 ## Editable settings (in the page, saved in your browser)
-Entry min/max %, single-digit rule, ticks analysed, runs per signal, duration (ticks), contract (Matches/Differs), stake,
+Entry min/max %, pause while 2+ digits in range, pause-runs %, digits to wait for after max runs, ticks analysed, runs per signal, duration (ticks), contract (Matches/Differs), stake,
 martingale multiplier (1 = off), max stake, stop loss, take profit, symbol, app ID.
 
 ## How to run

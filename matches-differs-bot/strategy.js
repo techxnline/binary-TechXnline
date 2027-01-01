@@ -16,9 +16,9 @@
         threshold: 8.3, // …and this max % (inclusive)
         sampleSize: 1000, // how many recent ticks to analyse
         runsPerSignal: 5, // trades fired per detection
-        stopAboveTrigger: true, // end the runs early once the digit rises above stopAbovePct
-        stopAbovePct: 8.3, // …this % (editable; at least the entry max %)
-        newDigitAfterMax: true, // after runsPerSignal trades on a digit, wait for a different digit
+        stopAbovePct: 8.3, // pause the runs while the digit is above this % (0 = off; otherwise at least the entry max %)
+        pauseOnMulti: true, // no trading while 2+ digits are in the entry range at once
+        waitDigits: 1, // after runsPerSignal trades on a digit, it sits out until this many other digits have signalled (0 = off)
         logClear: 'signal', // auto-clear the log: off | signal (each new signal) | run (each trade)
         duration: 2, // ticks
         stake: 1,
@@ -55,11 +55,13 @@
 
     /*
      * Scan the sample. inRange: digits whose % is within [minPct, threshold].
-     * signal: the in-range digit with the lowest %, ignoring `exclude` (a digit that
-     * already had its maximum runs). When 2+ digits qualify the lowest is taken.
+     * signal: the in-range digit with the lowest %, ignoring `exclude` (digits that
+     * already had their maximum runs: one digit or a list).
+     * multi: 2+ digits are in range at once; with settings.pauseOnMulti there is no signal then.
      */
     function scan(digits, settings, exclude) {
-        var res = { inRange: [], signal: null, excluded: null };
+        var res = { inRange: [], signal: null, excluded: null, multi: false };
+        var skip = exclude == null ? [] : [].concat(exclude);
         if (digits.length < settings.sampleSize) return res;
         var stats = digitStats(digits.slice(-settings.sampleSize));
         res.inRange = stats.filter(function (s) {
@@ -68,10 +70,11 @@
             return a.pct - b.pct || a.digit - b.digit;
         });
         var picks = res.inRange.filter(function (s) {
-            if (s.digit === exclude) { res.excluded = s; return false; }
+            if (skip.indexOf(s.digit) >= 0) { if (!res.excluded) res.excluded = s; return false; }
             return true;
         });
-        res.signal = picks[0] || null;
+        res.multi = res.inRange.length > 1;
+        res.signal = res.multi && settings.pauseOnMulti ? null : picks[0] || null;
         return res;
     }
 
@@ -100,15 +103,28 @@
         return scan(digits, settings, exclude).signal;
     }
 
-    /* Reason to cancel the remaining runs on `digit`, or null to keep going. */
+    /* Reason to pause the remaining runs on `digit`, or null to keep going. */
     function burstCheck(digits, settings, digit) {
         var stats = digitStats(digits.slice(-settings.sampleSize));
         var pct = stats[digit].pct;
-        var limit = settings.stopAbovePct != null ? settings.stopAbovePct : settings.threshold;
-        if (settings.stopAboveTrigger && pct > limit) {
+        var limit = Number(settings.stopAbovePct) || 0; // 0 or empty = off
+        if (limit > 0 && pct > limit) {
             return 'Digit ' + digit + ' rose to ' + pct.toFixed(1) + '% (> ' + limit + '%)';
         }
+        if (settings.pauseOnMulti) {
+            var inRange = stats.filter(function (s) { return inEntryRange(s.pct, settings); });
+            if (inRange.length > 1) return describeRange(inRange) + ' are all in range';
+        }
         return null;
+    }
+
+    /* Old saved settings used on/off checkboxes; map them to the editable values. */
+    function migrateSettings(saved) {
+        var s = Object.assign({}, saved);
+        if (s.stopAboveTrigger === false) s.stopAbovePct = 0;
+        if (s.waitDigits == null && s.newDigitAfterMax != null) s.waitDigits = s.newDigitAfterMax ? 1 : 0;
+        delete s.stopAboveTrigger; delete s.newDigitAfterMax;
+        return s;
     }
 
     function describeRange(list) {
@@ -239,6 +255,7 @@
         inRecovery: inRecovery,
         breakEvenWinRate: breakEvenWinRate,
         burstCheck: burstCheck,
+        migrateSettings: migrateSettings,
         describeRange: describeRange,
         inEntryRange: inEntryRange,
         digitPct: digitPct,
