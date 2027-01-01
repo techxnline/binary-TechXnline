@@ -19,6 +19,7 @@
         stopAbovePct: 8.3, // pause the runs while the digit is above this % (0 = off; otherwise at least the entry max %)
         pauseOnMulti: true, // no trading while 2+ digits are in the entry range at once
         waitDigits: 1, // after runsPerSignal trades on a digit, it sits out until this many other digits have signalled (0 = off)
+        waitUnit: 'digits', // what waitDigits counts: digits (other digits' signals) | ticks
         logClear: 'signal', // auto-clear the log: off | signal (each new signal) | run (each trade)
         duration: 2, // ticks
         stake: 1,

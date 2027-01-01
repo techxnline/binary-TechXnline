@@ -202,8 +202,8 @@
         <input id="stopAbovePct" type="number" step="0.1" min="0" max="100" placeholder="off"></label>
       <label class="f"><span class="lh">Max runs per signal <button type="button" class="tip" aria-label="What does this do?" data-tip="How many trades (runs) the bot places on a digit each time that digit gives a signal.">i</button></span><input id="runsPerSignal" type="number" step="1" min="1"></label>
       <label class="f"><span class="lh">Duration (ticks) <button type="button" class="tip" aria-label="What does this do?" data-tip="How long each contract lasts, in ticks. The result is decided by the last digit of the price at the final tick.">i</button></span><input id="duration" type="number" step="1" min="1" max="10"></label>
-      <label class="f"><span class="lh">After max runs, wait for other digits <button type="button" class="tip" aria-label="What does this do?" data-tip="Once a digit has used all its runs (Max runs per signal), it sits out until this many different digits have had a signal. 1 = wait for one other digit, 2 = wait for two others, and so on. 0 = no waiting: the same digit can start a new signal straight away.">i</button></span>
-        <input id="waitDigits" type="number" step="1" min="0" max="9" placeholder="0 = off"></label>
+      <label class="f"><span class="lh">After max runs, wait for <button type="button" class="tip" aria-label="What does this do?" data-tip="Once a digit has used all its runs (Max runs per signal), it sits out for a while before it can be traded again. Choose how the wait is counted: other digits = until this many different digits have had a signal (1 = wait for one other digit); ticks = for this many price ticks. 0 = no waiting: the same digit can start a new signal straight away.">i</button></span>
+        <span class="inl"><input id="waitDigits" type="number" step="1" min="0" max="10000" placeholder="0 = off" style="flex:1 1 60px"><select id="waitUnit" aria-label="Wait counted in" style="flex:1 1 90px"><option value="digits">other digits</option><option value="ticks">ticks</option></select></span></label>
       <label class="f chk wide"><input id="pauseOnMulti" type="checkbox"><span>Pause while 2 or more digits are in range</span> <button type="button" class="tip" aria-label="What does this do?" data-tip="When two or more digits are inside the entry range at the same moment, the bot starts no new signal and pauses runs in progress, until only one digit is in range. A martingale trade after a loss still goes ahead. Untick to trade the digit with the lowest % instead.">i</button></label>
     </div></details>
 
@@ -267,7 +267,7 @@
 (function () {
   'use strict';
   var S = window.MDStrategy;
-  var FIELDS = ['apiMode','appId','accountType','accountId','symbol','mode','minPct','threshold','stopAbovePct','waitDigits','sampleSize','runsPerSignal','duration','stake','logClear','martingaleMode','recoveryDigit','recoveryDuration','maxRecoverySteps','maxConsecLosses','martingale','maxStake','stopLoss','takeProfit'];
+  var FIELDS = ['apiMode','appId','accountType','accountId','symbol','mode','minPct','threshold','stopAbovePct','waitDigits','waitUnit','sampleSize','runsPerSignal','duration','stake','logClear','martingaleMode','recoveryDigit','recoveryDuration','maxRecoverySteps','maxConsecLosses','martingale','maxStake','stopLoss','takeProfit'];
   var NUMERIC = ['recoveryDuration','maxRecoverySteps','maxConsecLosses','minPct','threshold','stopAbovePct','waitDigits','sampleSize','runsPerSignal','duration','stake','martingale','maxStake','stopLoss','takeProfit'];
   var STORE_KEY = 'md-bot-settings';
   var $ = function (id) { return document.getElementById(id); };
@@ -307,7 +307,8 @@
     if (!(s.minPct >= 0 && s.minPct <= s.threshold)) return 'Entry min % must be between 0 and Entry max %.';
     if (s.stopAbovePct > 0 && !(s.stopAbovePct >= s.threshold && s.stopAbovePct <= 100)) return '"Pause runs if digit rises above %" must be at least Entry max % (' + s.threshold + ') – lower would pause every run before it starts. Leave it empty to turn it off.';
     if (!(s.stopAbovePct >= 0)) return '"Pause runs if digit rises above %" must be a number, or empty for off.';
-    if (!(s.waitDigits >= 0 && s.waitDigits <= 9)) return '"After max runs, wait for other digits" must be 0–9.';
+    if (s.waitUnit === 'ticks' ? !(s.waitDigits >= 0 && s.waitDigits <= 10000) : !(s.waitDigits >= 0 && s.waitDigits <= 9))
+      return '"After max runs, wait for" must be ' + (s.waitUnit === 'ticks' ? '0–10000 ticks.' : '0–9 other digits (there are only 10 digits).');
     if (s.sampleSize < 50) return 'Ticks analysed must be at least 50.';
     if (s.runsPerSignal < 1) return 'Runs per signal must be at least 1.';
     if (s.duration < 1 || s.duration > 10) return 'Duration must be 1–10 ticks.';
@@ -335,7 +336,8 @@
   var burst = null;          // { digit } while runs on a signal are in progress
   var sig = null;            // { no, digit, used }: the current signal and how many runs it has had
   var signalNo = 0;
-  var cooldown = [];         // [{ digit, left }]: digits that used all their runs, and how many other digits must signal first
+  var cooldown = [];         // [{ digit, left } | { digit, until }]: digits that used all their runs; how many other digits must signal first, or the tick they may trade again
+  var tickNo = 0;            // ticks received since Start
   var orphan = null;         // contract that was open when the connection dropped
   var mg = S.newMoneyState();
   var totalProfit = 0, runs = 0, wins = 0, losses = 0;
@@ -506,7 +508,7 @@
         break;
       case 'tick':
         if (msg.tick.pip_size != null) pipSize = msg.tick.pip_size;
-        digits.push(S.lastDigit(msg.tick.quote, pipSize));
+        digits.push(S.lastDigit(msg.tick.quote, pipSize)); tickNo++;
         if (digits.length > settings.sampleSize * 2) digits = digits.slice(-settings.sampleSize);
         $('lastQuote').textContent = Number(msg.tick.quote).toFixed(pipSize);
         onTick();
@@ -557,11 +559,12 @@
     }
     if (busy) return;
     if (sig && !sig.cooled && sig.used >= settings.runsPerSignal) {
-      // this digit used all its runs: it sits out until waitDigits other digits have signalled
+      // this digit used all its runs: it sits out for waitDigits other digits' signals, or waitDigits ticks
       sig.cooled = true;
       cooldown = cooldown.filter(function (c) { return c.digit !== sig.digit; });
-      if (settings.waitDigits > 0) cooldown.push({ digit: sig.digit, left: settings.waitDigits });
+      if (settings.waitDigits > 0) cooldown.push(settings.waitUnit === 'ticks' ? { digit: sig.digit, until: tickNo + settings.waitDigits } : { digit: sig.digit, left: settings.waitDigits });
     }
+    cooldown = cooldown.filter(function (c) { return c.until == null || tickNo < c.until; });
     var spent = cooldown.map(function (c) { return c.digit; });
     var sc = S.scan(digits, settings, spent);
     var pick = sc.signal;
@@ -574,7 +577,7 @@
       } else if (sc.excluded) {
         var key = 'spent' + sc.excluded.digit;
         if (key !== lastBlocked) log('Digit ' + sc.excluded.digit + ' is still in range (' + sc.excluded.pct.toFixed(1) + '%) but already had ' +
-            settings.runsPerSignal + ' runs – waiting for ' + cooldownLeft(sc.excluded.digit) + ' other digit(s) to signal first');
+            settings.runsPerSignal + ' runs – waiting ' + cooldownLeft(sc.excluded.digit));
         lastBlocked = key;
         setStatus('Waiting for a digit other than ' + sc.excluded.digit);
       } else if (lastBlocked) { lastBlocked = ''; setStatus('Scanning…'); }
@@ -590,7 +593,7 @@
     } else {
       sig = { no: ++signalNo, digit: pick.digit, used: 0 };
       // a new signal on another digit counts down every resting digit's wait
-      cooldown = cooldown.filter(function (c) { return c.digit === pick.digit || --c.left > 0; });
+      cooldown = cooldown.filter(function (c) { return c.left == null || c.digit === pick.digit || --c.left > 0; });
       if (settings.logClear !== 'off') clearLog();
       log('════ Signal #' + sig.no + ': digit ' + pick.digit + ' at ' + pick.pct.toFixed(1) + '% (range ' + settings.minPct + '–' +
           settings.threshold + '%)' + others + ' → up to ' + settings.runsPerSignal + ' runs · P/L so far ' + totalProfit.toFixed(2) + ' ════');
@@ -598,9 +601,11 @@
     burst = { digit: pick.digit };
     placeTrade(burst.digit);
   }
+  function waitText(st) { return st.waitDigits + (st.waitUnit === 'ticks' ? ' tick(s)' : ' other digit(s)'); }
   function cooldownLeft(d) {
     var c = cooldown.filter(function (x) { return x.digit === d; })[0];
-    return c ? c.left : 0;
+    if (!c) return '';
+    return c.until != null ? (c.until - tickNo) + ' more tick(s)' : 'for ' + c.left + ' other digit(s) to signal first';
   }
 
   function placeTrade(digit, label, skipChecks, duration) {
@@ -658,7 +663,7 @@
     else {
       burst = null; setStatus('Scanning…');
       log('Signal #' + sig.no + ' done: ' + sig.used + '/' + settings.runsPerSignal + ' runs on digit ' + sig.digit +
-          (settings.waitDigits > 0 ? ' – it now waits for ' + settings.waitDigits + ' other digit(s) to signal' : ''));
+          (settings.waitDigits > 0 ? ' – it now waits for ' + waitText(settings) + (settings.waitUnit === 'ticks' ? '' : ' to signal') : ''));
     }
   }
 
@@ -669,11 +674,11 @@
     // shown on the page: pop-ups are blocked in some in-app browsers
     if (err) { $('formError').textContent = '⚠ ' + err; $('formError').style.display = 'block'; setStatus('Not started – ' + err); log('Not started: ' + err); return; }
     $('formError').style.display = 'none';
-    running = true; busy = false; burst = null; sig = null; orphan = null; signalNo = 0; cooldown = []; lastBlocked = ''; pendingTrade = null; buyErrors = 0; recoveryArmed = false; mgSteps = 0; consecLosses = 0;
+    running = true; busy = false; burst = null; sig = null; orphan = null; signalNo = 0; cooldown = []; tickNo = 0; lastBlocked = ''; pendingTrade = null; buyErrors = 0; recoveryArmed = false; mgSteps = 0; consecLosses = 0;
     mg = S.newMoneyState(); totalProfit = 0; runs = 0; wins = 0; losses = 0;
     $('trades').innerHTML = ''; renderStats(); lockInputs(true);
     log('Bot started: ' + settings.symbol + ' · ' + settings.mode + ' · entry ' + settings.minPct + '–' + settings.threshold + '%' + (settings.pauseOnMulti ? ' (pause while 2+ digits in range)' : ' (lowest digit first)') + ' · max ' +
-        settings.runsPerSignal + ' runs per digit' + (settings.waitDigits > 0 ? ', then wait for ' + settings.waitDigits + ' other digit(s)' : '') + ' · ' + settings.duration + '-tick contracts · pause runs above ' + (settings.stopAbovePct > 0 ? settings.stopAbovePct + '%' : 'off') + ' · SL ' + settings.stopLoss + ' / TP ' + settings.takeProfit);
+        settings.runsPerSignal + ' runs per digit' + (settings.waitDigits > 0 ? ', then wait for ' + waitText(settings) : '') + ' · ' + settings.duration + '-tick contracts · pause runs above ' + (settings.stopAbovePct > 0 ? settings.stopAbovePct + '%' : 'off') + ' · SL ' + settings.stopLoss + ' / TP ' + settings.takeProfit);
     connect();
   }
   function stop(reason) {
@@ -705,7 +710,7 @@
   // The market and the connection stay per tab.
   var PER_TAB = ['symbol','apiMode','appId','accountType','accountId','currency'];
   var LABELS = { minPct:'Entry min %', threshold:'Entry max %', stopAbovePct:'Pause runs above %', pauseOnMulti:'Pause while 2+ digits in range',
-    sampleSize:'Ticks analysed', runsPerSignal:'Max runs', waitDigits:'Wait for other digits', duration:'Duration',
+    sampleSize:'Ticks analysed', runsPerSignal:'Max runs', waitDigits:'Wait after max runs', waitUnit:'Wait counted in', duration:'Duration',
     stake:'Stake', maxStake:'Max stake', stopLoss:'Stop loss', takeProfit:'Take profit', martingaleMode:'Martingale',
     recoveryDigit:'Martingale digit', recoveryDuration:'Martingale ticks', maxRecoverySteps:'Max martingale trades',
     martingale:'Multiplier', maxConsecLosses:'Losses in a row', logClear:'Auto-clear log', mode:'Contract' };

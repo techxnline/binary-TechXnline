@@ -18,7 +18,7 @@ The old `ws.derivws.com` v3 API is still selectable as "Legacy", but Deriv now r
    if it comes back into range before another digit signals, the same signal carries on from where it stopped,
    so one digit never gets more than 5 runs in a row.
 4. After its 5 runs, that digit sits out until **N different digits** have had a signal
-   (*After max runs, wait for other digits*, default 1; 0 = no waiting). The bot keeps running the whole time.
+   (*After max runs, wait for*, default 1 other digit; it can count **ticks** instead; 0 = no waiting). The bot keeps running the whole time.
    Once enough other digits have had their turn, the first one can signal again.
    Almost every setting has an **ⓘ** button that explains it on hover (mouse) or tap (touch).
 5. **Logs**: each signal starts with a `════ Signal #n ════` header, and each trade logs `▶ Signal #n run k/5: bought…`
@@ -40,7 +40,7 @@ the losses are won back; then the bot returns to normal scanning. *Martingale di
 the same digit as the lost trade (default) or the coldest digit at that moment. Stop loss and max stake still apply.
 
 ## Editable settings (in the page, saved in your browser)
-Entry min/max %, pause while 2+ digits in range, pause-runs %, digits to wait for after max runs, ticks analysed, runs per signal, duration (ticks), contract (Matches/Differs), stake,
+Entry min/max %, pause while 2+ digits in range, pause-runs %, wait after max runs (other digits or ticks), ticks analysed, runs per signal, duration (ticks), contract (Matches/Differs), stake,
 martingale multiplier (1 = off), max stake, stop loss, take profit, symbol, app ID.
 
 ## How to run
