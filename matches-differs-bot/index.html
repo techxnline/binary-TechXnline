@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="../assets/theme.js"></script>
-<title>Matches / Differs Cold-Digit Bot – V75 (1s)</title>
+<title>Matches / Differs Cold-Digit Bot – Deriv Volatility indices</title>
 <style>
   :root { --bg:#0e0e0e; --card:#181818; --line:#2c2c2c; --text:#eaeaea; --muted:#9a9a9a;
           --red:#ff444f; --green:#4bb4b3; --win:#21c07a; --loss:#ff5a5f; --cold:#f5a623;
-          --nav:#0b0b0b; --well:#111; --hi:#2a2a2a; --chip:#333; --logtext:#bdbdbd; --errtext:#ffb3b8; --errbg:rgba(255,68,79,.12);
+          --nav:#0b0b0b; --well:#111; --hi:#2a2a2a; --chip:#333; --logtext:#bdbdbd; --errtext:#ffb3b8; --errbg:rgba(255,68,79,.12); --stakebg:rgba(245,166,35,.07);
           color-scheme:dark; }
   [data-theme="light"] { --bg:#f4f5f7; --card:#ffffff; --line:#dcdfe4; --text:#16191d; --muted:#5f6670;
           --red:#e0313c; --green:#13857e; --win:#138a55; --loss:#d33a3a; --cold:#b86e00;
-          --nav:#ffffff; --well:#f1f3f5; --hi:#e3e6ea; --chip:#e6e8ec; --logtext:#2f353c; --errtext:#9b1c24; --errbg:rgba(224,49,60,.08);
+          --nav:#ffffff; --well:#f1f3f5; --hi:#e3e6ea; --chip:#e6e8ec; --logtext:#2f353c; --errtext:#9b1c24; --errbg:rgba(224,49,60,.08); --stakebg:rgba(184,110,0,.06);
           color-scheme:light; }
   .theme-toggle { flex:none; margin-left:8px; background:none; border:1px solid var(--line); color:var(--muted); border-radius:6px; padding:4px 9px; font:inherit; font-size:12px; font-weight:500; cursor:pointer; white-space:nowrap; }
   .theme-toggle:hover { color:var(--text); }
@@ -35,8 +35,28 @@
   .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; min-height:0; }
   .card h2 { font-size:12px; margin:0 0 6px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; display:flex; justify-content:space-between; align-items:center; gap:8px; }
   #settings { overflow:auto; }
-  .grp { margin:6px 0 2px; font-size:11px; color:var(--red); text-transform:uppercase; letter-spacing:.06em; border-top:1px solid var(--line); padding-top:6px; }
-  .grp:first-of-type { border:0; padding-top:0; margin-top:0; }
+  .hact { display:flex; gap:6px; }
+  details.grp { border-top:1px solid var(--line); padding:6px 0 4px; }
+  details.grp > summary { cursor:pointer; list-style:none; font-size:11px; color:var(--red); text-transform:uppercase; letter-spacing:.06em; font-weight:600; padding:2px 0 6px; user-select:none; display:flex; align-items:center; gap:6px; }
+  details.grp > summary::-webkit-details-marker { display:none; }
+  details.grp > summary::before { content:'▸'; font-size:12px; transition:transform .15s; color:var(--muted); }
+  details.grp[open] > summary::before { transform:rotate(90deg); }
+  details.grp > summary .peek { color:var(--muted); text-transform:none; letter-spacing:0; font-weight:400; margin-left:auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:60%; }
+  details.grp[open] > summary .peek { display:none; }
+  .stakebox { border:2px solid var(--cold); background:var(--stakebg); border-radius:10px; padding:10px 12px; margin:2px 0 8px; }
+  .stakehead { font-size:15px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--cold); margin-bottom:6px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .stakehead small { font-size:11px; font-weight:500; text-transform:none; letter-spacing:0; color:var(--muted); }
+  .stakerow { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:6px; }
+  .bigf { flex:1 1 150px; } .bigf > span { font-size:12px !important; color:var(--text) !important; font-weight:600; }
+  .bigf input { font-size:24px; font-weight:800; padding:6px 10px; border:2px solid var(--cold); }
+  .stakehint { margin:0 0 8px; padding:8px 10px; border-radius:6px; background:var(--errbg); border:1px solid var(--red); color:var(--errtext); font-size:13px; line-height:1.45; }
+  .stakehint b { color:var(--text); }
+  .bigf input.bad { border-color:var(--red); color:var(--red); }
+  .chips { display:flex; gap:5px; flex-wrap:wrap; }
+  .chip { flex:none; padding:6px 10px; background:var(--chip); color:var(--text); font-size:12px; border-radius:6px; }
+  .risk { margin-top:8px; padding:7px 10px; border-radius:6px; font-size:12px; line-height:1.45; background:var(--well); }
+  .risk b { font-size:13px; }
+  .risk.ok { border-left:4px solid var(--win); } .risk.warn { border-left:4px solid var(--cold); } .risk.bad { border-left:4px solid var(--red); color:var(--errtext); background:var(--errbg); }
   .fields { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px 10px; }
   .f { display:flex; flex-direction:column; gap:2px; min-width:0; }
   .f > span { color:var(--muted); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -69,10 +89,9 @@
   .win { color:var(--win); } .loss { color:var(--loss); }
   #log { font:12px/1.45 ui-monospace, monospace; color:var(--logtext); background:var(--well); padding:8px; border-radius:6px; white-space:pre-wrap; margin:0; }
   .warn { color:var(--cold); font-size:11px; margin:6px 0 0; }
-  .card h2 + .grp { margin-top:0; }
   @media (max-height: 820px) and (min-width: 1101px) {
     .warn { display:none; } input, select { padding:3px 7px; } .f > span { font-size:10.5px; }
-    .grp { margin-top:4px; padding-top:4px; } .card { padding:8px 12px; } main { padding:10px 16px; gap:10px; }
+    details.grp { padding:4px 0 2px; } .card { padding:8px 12px; } main { padding:10px 16px; gap:10px; }
   }
   @media (max-width: 1100px) {
     body { height:auto; display:block; }
@@ -111,9 +130,31 @@
 
 <main>
   <section class="card" id="settings">
-    <h2>Settings (editable while stopped) <button id="resetBtn" class="small">Reset defaults</button></h2>
+    <h2>Settings <span class="hact"><button id="foldAllBtn" class="small" type="button">Fold all</button> <button id="resetBtn" class="small" type="button">Reset defaults</button></span></h2>
 
-    <div class="grp">Connection</div>
+    <div class="stakebox" id="stakeBox">
+      <div class="stakehead">💰 Stake &amp; risk <small>check this before every Start</small></div>
+      <div class="stakerow">
+        <label class="f bigf"><span>Stake per trade</span><input id="stake" type="number" step="0.01" min="0.35" aria-describedby="stakeHint"></label>
+        <div class="chips" id="stakeChips">
+          <button type="button" class="chip" data-v="0.35">0.35</button>
+          <button type="button" class="chip" data-v="1">1</button>
+          <button type="button" class="chip" data-v="5">5</button>
+          <button type="button" class="chip" data-v="10">10</button>
+          <button type="button" class="chip" data-op="half">½</button>
+          <button type="button" class="chip" data-op="double">×2</button>
+        </div>
+      </div>
+      <div class="stakehint" id="stakeHint" role="alert" hidden></div>
+      <div class="fields">
+        <label class="f"><span>Max stake</span><input id="maxStake" type="number" step="0.01" min="0.35"></label>
+        <label class="f"><span>Stop loss</span><input id="stopLoss" type="number" step="0.01" min="0"></label>
+        <label class="f"><span>Take profit</span><input id="takeProfit" type="number" step="0.01" min="0"></label>
+      </div>
+      <div class="risk" id="riskLine"></div>
+    </div>
+
+    <details class="grp" data-k="conn" open><summary>Connection <span class="peek" data-peek="conn"></span></summary>
     <div class="fields">
       <label class="f wide"><span>API token (pat_…)</span><input id="token" type="password" placeholder="pat_… token" autocomplete="off"></label>
       <label class="f chk"><input id="rememberToken" type="checkbox"><span>Remember token</span></label>
@@ -123,17 +164,28 @@
       <label class="f"><span>Connection</span><select id="apiMode"><option value="new">New API (PAT)</option><option value="legacy">Legacy API</option></select></label>
       <label class="f"><span>Symbol</span>
         <select id="symbol">
-          <option value="1HZ75V">Volatility 75 (1s)</option>
+          <optgroup label="1-second indices">
           <option value="1HZ10V">Volatility 10 (1s)</option>
+          <option value="1HZ15V">Volatility 15 (1s)</option>
           <option value="1HZ25V">Volatility 25 (1s)</option>
+          <option value="1HZ30V">Volatility 30 (1s)</option>
           <option value="1HZ50V">Volatility 50 (1s)</option>
+          <option value="1HZ75V">Volatility 75 (1s)</option>
+          <option value="1HZ90V">Volatility 90 (1s)</option>
           <option value="1HZ100V">Volatility 100 (1s)</option>
+          </optgroup>
+          <optgroup label="2-second indices">
+          <option value="R_10">Volatility 10</option>
+          <option value="R_25">Volatility 25</option>
+          <option value="R_50">Volatility 50</option>
           <option value="R_75">Volatility 75</option>
+          <option value="R_100">Volatility 100</option>
+          </optgroup>
         </select></label>
       <label class="f"><span>Contract</span><select id="mode"><option value="DIFFERS">Differs</option><option value="MATCHES">Matches</option></select></label>
-    </div>
+    </div></details>
 
-    <div class="grp">Entry &amp; runs</div>
+    <details class="grp" data-k="entry" open><summary>Entry &amp; runs <span class="peek" data-peek="entry"></span></summary>
     <div class="fields">
       <label class="f"><span>Entry min %</span><input id="minPct" type="number" step="0.1" min="0" max="100"></label>
       <label class="f"><span>Entry max %</span><input id="threshold" type="number" step="0.1" min="0" max="100"></label>
@@ -142,27 +194,23 @@
         <span class="inl"><input id="stopAboveTrigger" type="checkbox" title="On/off"><input id="stopAbovePct" type="number" step="0.1" min="0" max="100"></span></label>
       <label class="f"><span>Max runs per signal</span><input id="runsPerSignal" type="number" step="1" min="1"></label>
       <label class="f"><span>Duration (ticks)</span><input id="duration" type="number" step="1" min="1" max="10"></label>
-      <label class="f"><span>Stake</span><input id="stake" type="number" step="0.01" min="0.35"></label>
       <label class="f chk wide"><input id="newDigitAfterMax" type="checkbox"><span>After max runs, wait for a different digit</span></label>
-    </div>
+    </div></details>
 
-    <div class="grp">Martingale</div>
+    <details class="grp" data-k="mg" open><summary>Martingale <span class="peek" data-peek="mg"></span></summary>
     <div class="fields">
       <label class="f"><span>Martingale</span><select id="martingaleMode"><option value="recover">Auto-recover</option><option value="multiply">Multiply ×</option><option value="off">Off</option></select></label>
       <label class="f"><span>Martingale digit</span><select id="recoveryDigit"><option value="same">Same as loss</option><option value="coldest">Coldest now</option></select></label>
       <label class="f"><span>Martingale ticks</span><input id="recoveryDuration" type="number" step="1" min="1" max="10"></label>
       <label class="f"><span>Max martingale trades</span><input id="maxRecoverySteps" type="number" step="1" min="1"></label>
       <label class="f"><span>Multiplier ×</span><input id="martingale" type="number" step="0.1" min="1"></label>
-      <label class="f"><span>Max stake</span><input id="maxStake" type="number" step="0.01" min="0.35"></label>
-    </div>
+    </div></details>
 
-    <div class="grp">Limits &amp; log</div>
+    <details class="grp" data-k="limits" open><summary>Limits &amp; log <span class="peek" data-peek="limits"></span></summary>
     <div class="fields">
-      <label class="f"><span>Stop loss</span><input id="stopLoss" type="number" step="0.01" min="0"></label>
-      <label class="f"><span>Take profit</span><input id="takeProfit" type="number" step="0.01" min="0"></label>
       <label class="f"><span>Stop after losses in a row</span><input id="maxConsecLosses" type="number" step="1" min="0" title="0 = off"></label>
       <label class="f"><span>Auto-clear log</span><select id="logClear"><option value="signal">Each new signal</option><option value="run">Each run</option><option value="off">Off</option></select></label>
-    </div>
+    </div></details>
 
     <div class="row">
       <button id="startBtn" class="go">▶ Start</button>
@@ -220,6 +268,9 @@
     try { saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) {}
     var s = Object.assign({}, S.DEFAULTS, saved);
     FIELDS.forEach(function (f) { $(f).value = s[f]; });
+    // each tab keeps its own market, so several tabs can run different indices
+    try { var tabSym = sessionStorage.getItem(STORE_KEY + '-symbol'); if (tabSym) $('symbol').value = tabSym; } catch (e) {}
+    if (!$('symbol').value) $('symbol').value = S.DEFAULTS.symbol;
     $('stopAboveTrigger').checked = s.stopAboveTrigger !== false;
     $('newDigitAfterMax').checked = s.newDigitAfterMax !== false;
     $('stopAbovePct').disabled = !$('stopAboveTrigger').checked;
@@ -233,12 +284,15 @@
     s.newDigitAfterMax = $('newDigitAfterMax').checked;
     s.sampleSize = Math.round(s.sampleSize); s.runsPerSignal = Math.round(s.runsPerSignal); s.duration = Math.round(s.duration);
     localStorage.setItem(STORE_KEY, JSON.stringify(s));
+    try { sessionStorage.setItem(STORE_KEY + '-symbol', s.symbol); } catch (e) {}
     if ($('rememberToken').checked) localStorage.setItem(STORE_KEY + '-token', $('token').value.trim());
     else localStorage.removeItem(STORE_KEY + '-token');
     return s;
   }
   function validate(s) {
-    if (!$('token').value.trim()) return 'Enter your Deriv API token (Trade scope).';
+    var sp = stakeProblem();
+    if (sp) { renderStakeHint(); $('stake').focus(); return sp.replace(/<[^>]+>/g, '').replace(/\.(?=[A-Z])/g, '. '); }
+    if (!$('token').value.trim()) { $('token').closest('details').open = true; $('token').focus(); return 'Enter your Deriv API token (Trade scope).'; }
     if (!String(s.appId).trim()) return 'Enter your App ID.';
     if (!(s.threshold > 0 && s.threshold < 100)) return 'Entry max % must be between 0 and 100.';
     if (!(s.minPct >= 0 && s.minPct <= s.threshold)) return 'Entry min % must be between 0 and Entry max %.';
@@ -260,6 +314,7 @@
     FIELDS.concat(['token','rememberToken','resetBtn','stopAboveTrigger','newDigitAfterMax']).forEach(function (f) { $(f).disabled = lock; });
     $('stopAbovePct').disabled = lock || !$('stopAboveTrigger').checked;
     ['startBtn','startBtnTop'].forEach(function (b) { $(b).disabled = lock; });
+    document.querySelectorAll('#stakeChips .chip').forEach(function (b) { b.disabled = lock; });
     ['stopBtn','stopBtnTop'].forEach(function (b) { $(b).disabled = !lock; });
   }
 
@@ -615,10 +670,162 @@
     renderStats();
   };
   $('stopBtn').onclick = $('stopBtnTop').onclick = function () { if (running) stop('Stopped by user'); };
-  $('resetBtn').onclick = function () { localStorage.removeItem(STORE_KEY); loadSettings(); settings = readSettings(); renderDigits(); };
-  FIELDS.forEach(function (f) { $(f).addEventListener('change', function () { if (!running) { settings = readSettings(); renderDigits(); } }); });
+  $('resetBtn').onclick = function () { localStorage.removeItem(STORE_KEY); loadSettings(); settings = readSettings(); renderDigits(); refreshPanels(); };
+  FIELDS.concat(['stopAboveTrigger','newDigitAfterMax']).forEach(function (f) { $(f).addEventListener('change', function () { if (!running) { settings = readSettings(); renderDigits(); } }); });
 
-  loadSettings(); renderDigits(); renderStats();
+  // ---------- settings shared by every open tab ----------
+  // A change saved in one tab is copied into the others, running bots included.
+  // The market and the connection stay per tab.
+  var PER_TAB = ['symbol','apiMode','appId','accountType','accountId','currency'];
+  var LABELS = { minPct:'Entry min %', threshold:'Entry max %', stopAbovePct:'Stop above %', stopAboveTrigger:'Stop runs above %',
+    sampleSize:'Ticks analysed', runsPerSignal:'Max runs', newDigitAfterMax:'Wait for a different digit', duration:'Duration',
+    stake:'Stake', maxStake:'Max stake', stopLoss:'Stop loss', takeProfit:'Take profit', martingaleMode:'Martingale',
+    recoveryDigit:'Martingale digit', recoveryDuration:'Martingale ticks', maxRecoverySteps:'Max martingale trades',
+    martingale:'Multiplier', maxConsecLosses:'Losses in a row', logClear:'Auto-clear log', mode:'Contract' };
+  window.addEventListener('storage', function (e) {
+    if (e.key !== STORE_KEY || !e.newValue) return;
+    var incoming; try { incoming = JSON.parse(e.newValue); } catch (err) { return; }
+    var current = running ? settings : readFormOnly();
+    var changed = Object.keys(LABELS).filter(function (k) { return k in incoming && String(incoming[k]) !== String(current[k]); });
+    if (!changed.length) return;
+    // show the new values in this tab's form (its market is left alone)
+    var keepSym = $('symbol').value;
+    var typing = document.activeElement && document.activeElement.id;   // never overwrite a field being edited here
+    FIELDS.forEach(function (f) { if (PER_TAB.indexOf(f) < 0 && f in incoming && f !== typing) $(f).value = incoming[f]; });
+    if ('stopAboveTrigger' in incoming) $('stopAboveTrigger').checked = !!incoming.stopAboveTrigger;
+    if ('newDigitAfterMax' in incoming) $('newDigitAfterMax').checked = !!incoming.newDigitAfterMax;
+    $('symbol').value = keepSym;
+    $('stopAbovePct').disabled = running || !$('stopAboveTrigger').checked;
+    refreshPanels();
+    var desc = changed.map(function (k) { return LABELS[k] + ' ' + current[k] + ' → ' + incoming[k]; }).join(', ');
+    if (!running) { settings = readFormOnly(); renderDigits(); log('Settings updated from another tab: ' + desc); return; }
+    var next = Object.assign({}, settings);
+    changed.forEach(function (k) { next[k] = incoming[k]; });
+    var err = validate(next);
+    if (err) {
+      log('Settings from another tab NOT applied (' + err + ') – this bot keeps its current settings');
+      // put the running values back in the form
+      changed.forEach(function (k) { if ($(k).type === 'checkbox') $(k).checked = !!settings[k]; else $(k).value = settings[k]; });
+      refreshPanels();
+      return;
+    }
+    settings = next;
+    log('⟳ Settings updated from another tab and applied to this running bot: ' + desc);
+    renderStats(); renderDigits();
+  });
+  /* The form's values without saving them (so a synced change is not echoed back). */
+  function readFormOnly() {
+    var s = Object.assign({}, S.DEFAULTS);
+    FIELDS.forEach(function (f) { s[f] = NUMERIC.indexOf(f) >= 0 ? Number($(f).value) : $(f).value; });
+    s.stopAboveTrigger = $('stopAboveTrigger').checked; s.newDigitAfterMax = $('newDigitAfterMax').checked;
+    return s;
+  }
+
+
+  // ---------- folding, stake chips, risk preview ----------
+  var FOLD_KEY = STORE_KEY + '-folds';
+  var groups = Array.prototype.slice.call(document.querySelectorAll('details.grp'));
+  function syncFoldBtn() {
+    var allClosed = groups.every(function (g) { return !g.open; });
+    $('foldAllBtn').textContent = allClosed ? 'Unfold all' : 'Fold all';
+  }
+  function saveFolds() {
+    var st = {}; groups.forEach(function (g) { st[g.dataset.k] = g.open; });
+    try { localStorage.setItem(FOLD_KEY, JSON.stringify(st)); } catch (e) {}
+    syncFoldBtn();
+  }
+  (function restoreFolds() {
+    var st = {}; try { st = JSON.parse(localStorage.getItem(FOLD_KEY)) || {}; } catch (e) {}
+    groups.forEach(function (g) { if (st[g.dataset.k] === false) g.open = false; g.addEventListener('toggle', saveFolds); });
+    syncFoldBtn();
+  })();
+  $('foldAllBtn').onclick = function () {
+    var open = groups.every(function (g) { return !g.open; });
+    groups.forEach(function (g) { g.open = open; });
+    saveFolds();
+  };
+  function v(id) { return $(id).value; }
+  function selText(id) { var el = $(id); return el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : ''; }
+  function renderPeeks() {
+    var peek = {
+      conn: selText('accountType') + ' · ' + selText('symbol') + ' · ' + selText('mode') + ($('token').value.trim() ? '' : ' · no token'),
+      entry: v('minPct') + '–' + v('threshold') + '% · ' + v('runsPerSignal') + ' runs × ' + v('duration') + 't',
+      mg: selText('martingaleMode') + ($('martingaleMode').value === 'off' ? '' : ' · ' + v('maxRecoverySteps') + ' trade(s)'),
+      limits: 'stop after ' + v('maxConsecLosses') + ' losses · log: ' + selText('logClear'),
+    };
+    document.querySelectorAll('[data-peek]').forEach(function (el) { el.textContent = peek[el.dataset.peek]; });
+  }
+  function fmt(n) { return Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function renderRisk() {
+    var s = Object.assign({}, S.DEFAULTS);
+    ['stake','maxStake','stopLoss','takeProfit','martingale'].forEach(function (f) { s[f] = Number(v(f)); });
+    s.mode = v('mode'); s.martingaleMode = v('martingaleMode');
+    var el = $('riskLine');
+    if (!(s.stake > 0)) { el.className = 'risk bad'; el.innerHTML = '<b>Enter a stake.</b>'; return; }
+    var rate = 100 / S.breakEvenWinRate(s, {}) - 1;           // profit per 1 staked
+    var win = s.stake * rate;
+    var bal = parseFloat(String($('balance').textContent).replace(/,/g, ''));
+    var lines = ['Each trade risks <b>' + fmt(s.stake) + '</b> to win about <b>' + fmt(win) + '</b> – one loss wipes out about <b>' +
+                 Math.ceil(1 / rate) + ' wins</b>.'];
+    var level = 'ok';
+    if (s.martingaleMode !== 'off') {
+      var need = s.martingaleMode === 'recover' ? Math.ceil((s.stake + s.stake * rate) / rate * 100) / 100 : s.stake * s.martingale;
+      var capped = need > s.maxStake;
+      lines.push('After a loss the martingale stake is <b>' + fmt(Math.min(need, s.maxStake)) + '</b>' +
+                 (capped ? ' – <b>capped by Max stake</b> (needs ' + fmt(need) + '), so it cannot win the loss back' : '') + '.');
+      if (capped) level = 'warn';
+      if (bal > 0 && need > bal) { lines.push('<b>That is more than your balance (' + fmt(bal) + ').</b>'); level = 'bad'; }
+    }
+    if (bal > 0 && s.stake > bal * 0.1) { lines.push('<b>Stake is ' + Math.round(s.stake / bal * 100) + '% of your balance.</b> Many traders keep it under 2–5%.'); level = 'bad'; }
+    if (s.stopLoss > 0 && s.stake > s.stopLoss) { lines.push('<b>Stake is above the stop loss</b> – the bot will refuse to trade.'); level = 'bad'; }
+    el.className = 'risk ' + level;
+    el.innerHTML = lines.join('<br>');
+  }
+  var MIN_STAKE = 0.35;   // Deriv's smallest stake
+  /* Allowed stake range right now, and why the top is where it is. */
+  function stakeLimits() {
+    var caps = [];
+    var maxStake = Number(v('maxStake')), stopLoss = Number(v('stopLoss'));
+    var bal = parseFloat(String($('balance').textContent).replace(/,/g, ''));
+    if (maxStake > 0) caps.push({ v: maxStake, why: 'Max stake' });
+    if (stopLoss > 0) caps.push({ v: stopLoss, why: 'Stop loss' });
+    if (bal > 0) caps.push({ v: bal, why: 'your balance' });
+    caps.sort(function (a, b) { return a.v - b.v; });
+    return { min: MIN_STAKE, max: caps.length ? caps[0].v : null, why: caps.length ? caps[0].why : '', caps: caps };
+  }
+  /* Message shown under the stake when it is outside the limits, or null. */
+  function stakeProblem() {
+    var stake = Number(v('stake')), L = stakeLimits(), msg = [];
+    if (v('stake') === '' || !(stake > 0)) msg.push('Enter a stake.');
+    else {
+      if (stake < L.min) msg.push('Stake <b>' + fmt(stake) + '</b> is below Deriv\'s minimum of <b>' + fmt(L.min) + '</b>.');
+      L.caps.forEach(function (c) { if (stake > c.v) msg.push('Stake <b>' + fmt(stake) + '</b> is above ' + c.why + ' (<b>' + fmt(c.v) + '</b>).'); });
+    }
+    if (!msg.length) return null;
+    if (L.max != null && L.max < L.min) msg.push('Allowed range: none – ' + L.why + ' (' + fmt(L.max) + ') is below the ' + fmt(L.min) + ' minimum.');
+    else msg.push('Allowed range: <b>' + fmt(L.min) + ' – ' + (L.max != null ? fmt(L.max) : 'Max stake') + '</b>' + (L.why ? ' (limited by ' + L.why + ')' : '') + '.');
+    return msg.join('<br>');
+  }
+  function renderStakeHint() {
+    var p = stakeProblem(), el = $('stakeHint');
+    el.hidden = !p; el.innerHTML = p || '';
+    $('stake').classList.toggle('bad', !!p);
+  }
+  function refreshPanels() { renderPeeks(); renderRisk(); renderStakeHint(); }
+  document.querySelectorAll('#stakeChips .chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var cur = Number(v('stake')) || 0, nv;
+      if (b.dataset.op === 'half') nv = cur / 2; else if (b.dataset.op === 'double') nv = cur * 2; else nv = Number(b.dataset.v);
+      $('stake').value = Math.max(0.35, Math.round(nv * 100) / 100);
+      $('stake').dispatchEvent(new Event('change'));
+    });
+  });
+  document.querySelectorAll('#settings input, #settings select').forEach(function (el) {
+    el.addEventListener('input', refreshPanels); el.addEventListener('change', refreshPanels);
+  });
+  new MutationObserver(function () { renderRisk(); renderStakeHint(); }).observe($('balance'), { childList: true, characterData: true, subtree: true });
+
+  loadSettings(); renderDigits(); renderStats(); refreshPanels();
 })();
 </script>
 </body>
