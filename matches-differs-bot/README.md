@@ -20,7 +20,7 @@ The old `ws.derivws.com` v3 API is still selectable as "Legacy", but Deriv now r
 4. After its 5 runs, that digit sits out until **N different digits** have had a signal
    (*After max runs, wait for other digits*, default 1; 0 = no waiting). The bot keeps running the whole time.
    Once enough other digits have had their turn, the first one can signal again.
-   Each of these settings has an **ⓘ** button that explains it on hover (mouse) or tap (touch).
+   Almost every setting has an **ⓘ** button that explains it on hover (mouse) or tap (touch).
 5. **Logs**: each signal starts with a `════ Signal #n ════` header, and each trade logs `▶ Signal #n run k/5: bought…`
    then `✔ WON` / `✖ LOST` with the exit digit and total P/L. *Auto-clear log* wipes the log at each new signal
    (default), at each run, or never.

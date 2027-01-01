@@ -155,22 +155,22 @@
       </div>
       <div class="stakehint" id="stakeHint" role="alert" hidden></div>
       <div class="fields">
-        <label class="f"><span>Max stake</span><input id="maxStake" type="number" step="0.01" min="0.35"></label>
-        <label class="f"><span>Stop loss</span><input id="stopLoss" type="number" step="0.01" min="0"></label>
-        <label class="f"><span>Take profit</span><input id="takeProfit" type="number" step="0.01" min="0"></label>
+        <label class="f"><span class="lh">Max stake <button type="button" class="tip" aria-label="What does this do?" data-tip="The largest stake the bot will ever place, martingale included. If a martingale stake would be bigger, it is cut down to this.">i</button></span><input id="maxStake" type="number" step="0.01" min="0.35"></label>
+        <label class="f"><span class="lh">Stop loss <button type="button" class="tip" aria-label="What does this do?" data-tip="The bot stops once the session has lost this much. It also never places a trade whose stake could take the loss past this limit.">i</button></span><input id="stopLoss" type="number" step="0.01" min="0"></label>
+        <label class="f"><span class="lh">Take profit <button type="button" class="tip" aria-label="What does this do?" data-tip="The bot stops once the session has made this much profit.">i</button></span><input id="takeProfit" type="number" step="0.01" min="0"></label>
       </div>
       <div class="risk" id="riskLine"></div>
     </div>
 
     <details class="grp" data-k="conn" open><summary>Connection <span class="peek" data-peek="conn"></span></summary>
     <div class="fields">
-      <label class="f wide"><span>API token (pat_…)</span><input id="token" type="password" placeholder="pat_… token" autocomplete="off"></label>
+      <label class="f wide"><span class="lh">API token (pat_…) <button type="button" class="tip" aria-label="What does this do?" data-tip="Your Deriv Personal Access Token (starts with pat_). Create it in your Deriv account with the Trade scope. It lets the bot buy contracts on your account.">i</button></span><input id="token" type="password" placeholder="pat_… token" autocomplete="off"></label>
       <label class="f chk"><input id="rememberToken" type="checkbox"><span>Remember token</span></label>
-      <label class="f"><span>App ID</span><input id="appId"></label>
+      <label class="f"><span class="lh">App ID <button type="button" class="tip" aria-label="What does this do?" data-tip="The ID of an app registered at developers.deriv.com. Deriv asks for one together with the token. If the default is refused, register a free app and paste its ID here.">i</button></span><input id="appId"></label>
       <label class="f"><span>Account</span><select id="accountType"><option value="demo">Demo</option><option value="real">Real</option></select></label>
-      <label class="f"><span>Account ID (optional)</span><input id="accountId" placeholder="auto"></label>
-      <label class="f"><span>Connection</span><select id="apiMode"><option value="new">New API (PAT)</option><option value="legacy">Legacy API</option></select></label>
-      <label class="f"><span>Symbol</span>
+      <label class="f"><span class="lh">Account ID (optional) <button type="button" class="tip" aria-label="What does this do?" data-tip="Leave empty and the bot picks your Demo or Real options account by itself. Type an account ID (e.g. DOT…) only if it picks the wrong one or can&#x27;t find it.">i</button></span><input id="accountId" placeholder="auto"></label>
+      <label class="f"><span class="lh">Connection <button type="button" class="tip" aria-label="What does this do?" data-tip="New API (PAT) is Deriv&#x27;s current trading API and the one to use. Legacy is the old API, which Deriv now refuses for most accounts.">i</button></span><select id="apiMode"><option value="new">New API (PAT)</option><option value="legacy">Legacy API</option></select></label>
+      <label class="f"><span class="lh">Symbol <button type="button" class="tip" aria-label="What does this do?" data-tip="The market the bot watches and trades. Each browser tab keeps its own symbol, so you can run different markets in different tabs.">i</button></span>
         <select id="symbol">
           <optgroup label="1-second indices">
           <option value="1HZ10V">Volatility 10 (1s)</option>
@@ -190,18 +190,18 @@
           <option value="R_100">Volatility 100</option>
           </optgroup>
         </select></label>
-      <label class="f"><span>Contract</span><select id="mode"><option value="DIFFERS">Differs</option><option value="MATCHES">Matches</option></select></label>
+      <label class="f"><span class="lh">Contract <button type="button" class="tip" aria-label="What does this do?" data-tip="Differs wins when the last digit of the exit price is NOT the chosen digit (pays about 9%). Matches wins when it IS that digit (pays about 8×, but wins rarely).">i</button></span><select id="mode"><option value="DIFFERS">Differs</option><option value="MATCHES">Matches</option></select></label>
     </div></details>
 
     <details class="grp" data-k="entry" open><summary>Entry &amp; runs <span class="peek" data-peek="entry"></span></summary>
     <div class="fields">
-      <label class="f"><span>Entry min %</span><input id="minPct" type="number" step="0.1" min="0" max="100"></label>
-      <label class="f"><span>Entry max %</span><input id="threshold" type="number" step="0.1" min="0" max="100"></label>
-      <label class="f"><span>Ticks analysed</span><input id="sampleSize" type="number" step="1" min="50" max="5000"></label>
+      <label class="f"><span class="lh">Entry min % <button type="button" class="tip" aria-label="What does this do?" data-tip="Lower end of the entry range. The bot watches how often each digit (0–9) appeared in the ticks analysed. A digit whose share is between Entry min % and Entry max % gives a signal to trade it.">i</button></span><input id="minPct" type="number" step="0.1" min="0" max="100"></label>
+      <label class="f"><span class="lh">Entry max % <button type="button" class="tip" aria-label="What does this do?" data-tip="Upper end of the entry range. A digit whose share is between Entry min % and this % gives a signal. 10% would be a perfectly average digit, so below 10% means the digit has been showing up less than usual.">i</button></span><input id="threshold" type="number" step="0.1" min="0" max="100"></label>
+      <label class="f"><span class="lh">Ticks analysed <button type="button" class="tip" aria-label="What does this do?" data-tip="How many of the most recent ticks are counted to work out each digit&#x27;s %. More ticks = steadier percentages that change slowly; fewer = faster, jumpier signals.">i</button></span><input id="sampleSize" type="number" step="1" min="50" max="5000"></label>
       <label class="f"><span class="lh">Pause runs if digit rises above % <button type="button" class="tip" aria-label="What does this do?" data-tip="While the bot is trading a digit, it keeps checking that digit&#39;s share of the ticks analysed. If the share rises above this %, the remaining runs pause (a contract already open still settles). If the digit drops back into the entry range before another digit signals, the runs carry on where they stopped. Must be at least Entry max %. Leave empty or 0 to never pause.">i</button></span>
         <input id="stopAbovePct" type="number" step="0.1" min="0" max="100" placeholder="off"></label>
-      <label class="f"><span>Max runs per signal</span><input id="runsPerSignal" type="number" step="1" min="1"></label>
-      <label class="f"><span>Duration (ticks)</span><input id="duration" type="number" step="1" min="1" max="10"></label>
+      <label class="f"><span class="lh">Max runs per signal <button type="button" class="tip" aria-label="What does this do?" data-tip="How many trades (runs) the bot places on a digit each time that digit gives a signal.">i</button></span><input id="runsPerSignal" type="number" step="1" min="1"></label>
+      <label class="f"><span class="lh">Duration (ticks) <button type="button" class="tip" aria-label="What does this do?" data-tip="How long each contract lasts, in ticks. The result is decided by the last digit of the price at the final tick.">i</button></span><input id="duration" type="number" step="1" min="1" max="10"></label>
       <label class="f"><span class="lh">After max runs, wait for other digits <button type="button" class="tip" aria-label="What does this do?" data-tip="Once a digit has used all its runs (Max runs per signal), it sits out until this many different digits have had a signal. 1 = wait for one other digit, 2 = wait for two others, and so on. 0 = no waiting: the same digit can start a new signal straight away.">i</button></span>
         <input id="waitDigits" type="number" step="1" min="0" max="9" placeholder="0 = off"></label>
       <label class="f chk wide"><input id="pauseOnMulti" type="checkbox"><span>Pause while 2 or more digits are in range</span> <button type="button" class="tip" aria-label="What does this do?" data-tip="When two or more digits are inside the entry range at the same moment, the bot starts no new signal and pauses runs in progress, until only one digit is in range. A martingale trade after a loss still goes ahead. Untick to trade the digit with the lowest % instead.">i</button></label>
@@ -209,17 +209,17 @@
 
     <details class="grp" data-k="mg" open><summary>Martingale <span class="peek" data-peek="mg"></span></summary>
     <div class="fields">
-      <label class="f"><span>Martingale</span><select id="martingaleMode"><option value="recover">Auto-recover</option><option value="multiply">Multiply ×</option><option value="off">Off</option></select></label>
-      <label class="f"><span>Martingale digit</span><select id="recoveryDigit"><option value="same">Same as loss</option><option value="coldest">Coldest now</option></select></label>
-      <label class="f"><span>Martingale ticks</span><input id="recoveryDuration" type="number" step="1" min="1" max="10"></label>
-      <label class="f"><span>Max martingale trades</span><input id="maxRecoverySteps" type="number" step="1" min="1"></label>
-      <label class="f"><span>Multiplier ×</span><input id="martingale" type="number" step="0.1" min="1"></label>
+      <label class="f"><span class="lh">Martingale <button type="button" class="tip" aria-label="What does this do?" data-tip="What the stake does after a loss. Auto-recover: the next stake is sized so one win pays back all unrecovered losses. Multiply ×: the previous stake times the multiplier. Off: always the normal stake.">i</button></span><select id="martingaleMode"><option value="recover">Auto-recover</option><option value="multiply">Multiply ×</option><option value="off">Off</option></select></label>
+      <label class="f"><span class="lh">Martingale digit <button type="button" class="tip" aria-label="What does this do?" data-tip="Which digit the martingale trade after a loss goes on: the same digit as the losing trade, or the digit with the lowest % at that moment.">i</button></span><select id="recoveryDigit"><option value="same">Same as loss</option><option value="coldest">Coldest now</option></select></label>
+      <label class="f"><span class="lh">Martingale ticks <button type="button" class="tip" aria-label="What does this do?" data-tip="How long each martingale contract lasts, in ticks (the normal trades use Duration).">i</button></span><input id="recoveryDuration" type="number" step="1" min="1" max="10"></label>
+      <label class="f"><span class="lh">Max martingale trades <button type="button" class="tip" aria-label="What does this do?" data-tip="How many martingale trades the bot tries after a loss before it accepts the loss and goes back to the normal stake. 1 = one recovery attempt.">i</button></span><input id="maxRecoverySteps" type="number" step="1" min="1"></label>
+      <label class="f"><span class="lh">Multiplier × <button type="button" class="tip" aria-label="What does this do?" data-tip="Used only when Martingale is Multiply ×: after a loss the next stake is the previous stake times this number. 1 = no increase.">i</button></span><input id="martingale" type="number" step="0.1" min="1"></label>
     </div></details>
 
     <details class="grp" data-k="limits" open><summary>Limits &amp; log <span class="peek" data-peek="limits"></span></summary>
     <div class="fields">
-      <label class="f"><span>Stop after losses in a row</span><input id="maxConsecLosses" type="number" step="1" min="0" title="0 = off"></label>
-      <label class="f"><span>Auto-clear log</span><select id="logClear"><option value="signal">Each new signal</option><option value="run">Each run</option><option value="off">Off</option></select></label>
+      <label class="f"><span class="lh">Stop after losses in a row <button type="button" class="tip" aria-label="What does this do?" data-tip="The bot stops after this many losing trades one after another. 0 = never stop for this reason.">i</button></span><input id="maxConsecLosses" type="number" step="1" min="0"></label>
+      <label class="f"><span class="lh">Auto-clear log <button type="button" class="tip" aria-label="What does this do?" data-tip="Wipe the log automatically so it stays short: at each new signal, before each trade, or never.">i</button></span><select id="logClear"><option value="signal">Each new signal</option><option value="run">Each run</option><option value="off">Off</option></select></label>
     </div></details>
 
     <div class="row">
