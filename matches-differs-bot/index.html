@@ -60,9 +60,16 @@
   .fields { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px 10px; }
   .f { display:flex; flex-direction:column; gap:2px; min-width:0; }
   .f > span { color:var(--muted); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fields > .f:not(.chk) { justify-content:flex-end; }
   .f.chk { flex-direction:row; align-items:center; gap:6px; } .f.chk > span { white-space:normal; }
   .f.wide { grid-column:span 2; }
   .inl { display:flex; gap:6px; align-items:center; }
+  .f > span.lh { display:flex; align-items:center; gap:5px; white-space:normal; overflow:visible; line-height:1.2; }
+  .tip { flex:none; width:16px; height:16px; padding:0; border-radius:50%; border:1px solid var(--muted); background:none; color:var(--muted);
+         font:italic 700 10px/14px Georgia, serif; text-align:center; cursor:help; }
+  .tip:hover, .tip:focus-visible, .tip.on { color:var(--bg); background:var(--cold); border-color:var(--cold); outline:none; }
+  #tipBox { position:fixed; z-index:50; max-width:280px; padding:9px 11px; border-radius:8px; background:var(--text); color:var(--bg);
+            font-size:12.5px; line-height:1.45; box-shadow:0 6px 24px rgba(0,0,0,.35); pointer-events:none; display:none; }
   input, select { width:100%; min-width:0; padding:4px 7px; background:var(--well); color:var(--text); border:1px solid var(--line); border-radius:5px; font:inherit; }
   input[type=checkbox] { width:auto; margin:0; }
   input:disabled, select:disabled { opacity:.6; }
@@ -127,6 +134,7 @@
   </div>
 </header>
 <div id="formError" role="alert"></div>
+<div id="tipBox" role="tooltip"></div>
 
 <main>
   <section class="card" id="settings">
@@ -147,22 +155,22 @@
       </div>
       <div class="stakehint" id="stakeHint" role="alert" hidden></div>
       <div class="fields">
-        <label class="f"><span>Max stake</span><input id="maxStake" type="number" step="0.01" min="0.35"></label>
-        <label class="f"><span>Stop loss</span><input id="stopLoss" type="number" step="0.01" min="0"></label>
-        <label class="f"><span>Take profit</span><input id="takeProfit" type="number" step="0.01" min="0"></label>
+        <label class="f"><span class="lh">Max stake <button type="button" class="tip" aria-label="What does this do?" data-tip="The largest stake the bot will ever place, martingale included. If a martingale stake would be bigger, it is cut down to this.">i</button></span><input id="maxStake" type="number" step="0.01" min="0.35"></label>
+        <label class="f"><span class="lh">Stop loss <button type="button" class="tip" aria-label="What does this do?" data-tip="The bot stops once the session has lost this much. It also never places a trade whose stake could take the loss past this limit.">i</button></span><input id="stopLoss" type="number" step="0.01" min="0"></label>
+        <label class="f"><span class="lh">Take profit <button type="button" class="tip" aria-label="What does this do?" data-tip="The bot stops once the session has made this much profit.">i</button></span><input id="takeProfit" type="number" step="0.01" min="0"></label>
       </div>
       <div class="risk" id="riskLine"></div>
     </div>
 
     <details class="grp" data-k="conn" open><summary>Connection <span class="peek" data-peek="conn"></span></summary>
     <div class="fields">
-      <label class="f wide"><span>API token (pat_…)</span><input id="token" type="password" placeholder="pat_… token" autocomplete="off"></label>
+      <label class="f wide"><span class="lh">API token (pat_…) <button type="button" class="tip" aria-label="What does this do?" data-tip="Your Deriv Personal Access Token (starts with pat_). Create it in your Deriv account with the Trade scope. It lets the bot buy contracts on your account.">i</button></span><input id="token" type="password" placeholder="pat_… token" autocomplete="off"></label>
       <label class="f chk"><input id="rememberToken" type="checkbox"><span>Remember token</span></label>
-      <label class="f"><span>App ID</span><input id="appId"></label>
+      <label class="f"><span class="lh">App ID <button type="button" class="tip" aria-label="What does this do?" data-tip="The ID of an app registered at developers.deriv.com. Deriv asks for one together with the token. If the default is refused, register a free app and paste its ID here.">i</button></span><input id="appId"></label>
       <label class="f"><span>Account</span><select id="accountType"><option value="demo">Demo</option><option value="real">Real</option></select></label>
-      <label class="f"><span>Account ID (optional)</span><input id="accountId" placeholder="auto"></label>
-      <label class="f"><span>Connection</span><select id="apiMode"><option value="new">New API (PAT)</option><option value="legacy">Legacy API</option></select></label>
-      <label class="f"><span>Symbol</span>
+      <label class="f"><span class="lh">Account ID (optional) <button type="button" class="tip" aria-label="What does this do?" data-tip="Leave empty and the bot picks your Demo or Real options account by itself. Type an account ID (e.g. DOT…) only if it picks the wrong one or can&#x27;t find it.">i</button></span><input id="accountId" placeholder="auto"></label>
+      <label class="f"><span class="lh">Connection <button type="button" class="tip" aria-label="What does this do?" data-tip="New API (PAT) is Deriv&#x27;s current trading API and the one to use. Legacy is the old API, which Deriv now refuses for most accounts.">i</button></span><select id="apiMode"><option value="new">New API (PAT)</option><option value="legacy">Legacy API</option></select></label>
+      <label class="f"><span class="lh">Symbol <button type="button" class="tip" aria-label="What does this do?" data-tip="The market the bot watches and trades. Each browser tab keeps its own symbol, so you can run different markets in different tabs.">i</button></span>
         <select id="symbol">
           <optgroup label="1-second indices">
           <option value="1HZ10V">Volatility 10 (1s)</option>
@@ -182,34 +190,36 @@
           <option value="R_100">Volatility 100</option>
           </optgroup>
         </select></label>
-      <label class="f"><span>Contract</span><select id="mode"><option value="DIFFERS">Differs</option><option value="MATCHES">Matches</option></select></label>
+      <label class="f"><span class="lh">Contract <button type="button" class="tip" aria-label="What does this do?" data-tip="Differs wins when the last digit of the exit price is NOT the chosen digit (pays about 9%). Matches wins when it IS that digit (pays about 8×, but wins rarely).">i</button></span><select id="mode"><option value="DIFFERS">Differs</option><option value="MATCHES">Matches</option></select></label>
     </div></details>
 
     <details class="grp" data-k="entry" open><summary>Entry &amp; runs <span class="peek" data-peek="entry"></span></summary>
     <div class="fields">
-      <label class="f"><span>Entry min %</span><input id="minPct" type="number" step="0.1" min="0" max="100"></label>
-      <label class="f"><span>Entry max %</span><input id="threshold" type="number" step="0.1" min="0" max="100"></label>
-      <label class="f"><span>Ticks analysed</span><input id="sampleSize" type="number" step="1" min="50" max="5000"></label>
-      <label class="f"><span>Stop runs when digit &gt; %</span>
-        <span class="inl"><input id="stopAboveTrigger" type="checkbox" title="On/off"><input id="stopAbovePct" type="number" step="0.1" min="0" max="100"></span></label>
-      <label class="f"><span>Max runs per signal</span><input id="runsPerSignal" type="number" step="1" min="1"></label>
-      <label class="f"><span>Duration (ticks)</span><input id="duration" type="number" step="1" min="1" max="10"></label>
-      <label class="f chk wide"><input id="newDigitAfterMax" type="checkbox"><span>After max runs, wait for a different digit</span></label>
+      <label class="f"><span class="lh">Entry min % <button type="button" class="tip" aria-label="What does this do?" data-tip="Lower end of the entry range. The bot watches how often each digit (0–9) appeared in the ticks analysed. A digit whose share is between Entry min % and Entry max % gives a signal to trade it.">i</button></span><input id="minPct" type="number" step="0.1" min="0" max="100"></label>
+      <label class="f"><span class="lh">Entry max % <button type="button" class="tip" aria-label="What does this do?" data-tip="Upper end of the entry range. A digit whose share is between Entry min % and this % gives a signal. 10% would be a perfectly average digit, so below 10% means the digit has been showing up less than usual.">i</button></span><input id="threshold" type="number" step="0.1" min="0" max="100"></label>
+      <label class="f"><span class="lh">Ticks analysed <button type="button" class="tip" aria-label="What does this do?" data-tip="How many of the most recent ticks are counted to work out each digit&#x27;s %. More ticks = steadier percentages that change slowly; fewer = faster, jumpier signals.">i</button></span><input id="sampleSize" type="number" step="1" min="50" max="5000"></label>
+      <label class="f"><span class="lh">Pause runs if digit rises above % <button type="button" class="tip" aria-label="What does this do?" data-tip="While the bot is trading a digit, it keeps checking that digit&#39;s share of the ticks analysed. If the share rises above this %, the remaining runs pause (a contract already open still settles). If the digit drops back into the entry range before another digit signals, the runs carry on where they stopped. Must be at least Entry max %. Leave empty or 0 to never pause.">i</button></span>
+        <input id="stopAbovePct" type="number" step="0.1" min="0" max="100" placeholder="off"></label>
+      <label class="f"><span class="lh">Max runs per signal <button type="button" class="tip" aria-label="What does this do?" data-tip="How many trades (runs) the bot places on a digit each time that digit gives a signal.">i</button></span><input id="runsPerSignal" type="number" step="1" min="1"></label>
+      <label class="f"><span class="lh">Duration (ticks) <button type="button" class="tip" aria-label="What does this do?" data-tip="How long each contract lasts, in ticks. The result is decided by the last digit of the price at the final tick.">i</button></span><input id="duration" type="number" step="1" min="1" max="10"></label>
+      <label class="f"><span class="lh">After max runs, wait for <button type="button" class="tip" aria-label="What does this do?" data-tip="Once a digit has used all its runs (Max runs per signal), it sits out for a while before it can be traded again. Choose how the wait is counted: other digits = until this many different digits have had a signal (1 = wait for one other digit); ticks = for this many price ticks. 0 = no waiting: the same digit can start a new signal straight away.">i</button></span>
+        <span class="inl"><input id="waitDigits" type="number" step="1" min="0" max="10000" placeholder="0 = off" style="flex:1 1 60px"><select id="waitUnit" aria-label="Wait counted in" style="flex:1 1 90px"><option value="digits">other digits</option><option value="ticks">ticks</option></select></span></label>
+      <label class="f chk wide"><input id="pauseOnMulti" type="checkbox"><span>Pause while 2 or more digits are in range</span> <button type="button" class="tip" aria-label="What does this do?" data-tip="When two or more digits are inside the entry range at the same moment, the bot starts no new signal and pauses runs in progress, until only one digit is in range. A martingale trade after a loss still goes ahead. Untick to trade the digit with the lowest % instead.">i</button></label>
     </div></details>
 
     <details class="grp" data-k="mg" open><summary>Martingale <span class="peek" data-peek="mg"></span></summary>
     <div class="fields">
-      <label class="f"><span>Martingale</span><select id="martingaleMode"><option value="recover">Auto-recover</option><option value="multiply">Multiply ×</option><option value="off">Off</option></select></label>
-      <label class="f"><span>Martingale digit</span><select id="recoveryDigit"><option value="same">Same as loss</option><option value="coldest">Coldest now</option></select></label>
-      <label class="f"><span>Martingale ticks</span><input id="recoveryDuration" type="number" step="1" min="1" max="10"></label>
-      <label class="f"><span>Max martingale trades</span><input id="maxRecoverySteps" type="number" step="1" min="1"></label>
-      <label class="f"><span>Multiplier ×</span><input id="martingale" type="number" step="0.1" min="1"></label>
+      <label class="f"><span class="lh">Martingale <button type="button" class="tip" aria-label="What does this do?" data-tip="What the stake does after a loss. Auto-recover: the next stake is sized so one win pays back all unrecovered losses. Multiply ×: the previous stake times the multiplier. Off: always the normal stake.">i</button></span><select id="martingaleMode"><option value="recover">Auto-recover</option><option value="multiply">Multiply ×</option><option value="off">Off</option></select></label>
+      <label class="f"><span class="lh">Martingale digit <button type="button" class="tip" aria-label="What does this do?" data-tip="Which digit the martingale trade after a loss goes on: the same digit as the losing trade, or the digit with the lowest % at that moment.">i</button></span><select id="recoveryDigit"><option value="same">Same as loss</option><option value="coldest">Coldest now</option></select></label>
+      <label class="f"><span class="lh">Martingale ticks <button type="button" class="tip" aria-label="What does this do?" data-tip="How long each martingale contract lasts, in ticks (the normal trades use Duration).">i</button></span><input id="recoveryDuration" type="number" step="1" min="1" max="10"></label>
+      <label class="f"><span class="lh">Max martingale trades <button type="button" class="tip" aria-label="What does this do?" data-tip="How many martingale trades the bot tries after a loss before it accepts the loss and goes back to the normal stake. 1 = one recovery attempt.">i</button></span><input id="maxRecoverySteps" type="number" step="1" min="1"></label>
+      <label class="f"><span class="lh">Multiplier × <button type="button" class="tip" aria-label="What does this do?" data-tip="Used only when Martingale is Multiply ×: after a loss the next stake is the previous stake times this number. 1 = no increase.">i</button></span><input id="martingale" type="number" step="0.1" min="1"></label>
     </div></details>
 
     <details class="grp" data-k="limits" open><summary>Limits &amp; log <span class="peek" data-peek="limits"></span></summary>
     <div class="fields">
-      <label class="f"><span>Stop after losses in a row</span><input id="maxConsecLosses" type="number" step="1" min="0" title="0 = off"></label>
-      <label class="f"><span>Auto-clear log</span><select id="logClear"><option value="signal">Each new signal</option><option value="run">Each run</option><option value="off">Off</option></select></label>
+      <label class="f"><span class="lh">Stop after losses in a row <button type="button" class="tip" aria-label="What does this do?" data-tip="The bot stops after this many losing trades one after another. 0 = never stop for this reason.">i</button></span><input id="maxConsecLosses" type="number" step="1" min="0"></label>
+      <label class="f"><span class="lh">Auto-clear log <button type="button" class="tip" aria-label="What does this do?" data-tip="Wipe the log automatically so it stays short: at each new signal, before each trade, or never.">i</button></span><select id="logClear"><option value="signal">Each new signal</option><option value="run">Each run</option><option value="off">Off</option></select></label>
     </div></details>
 
     <div class="row">
@@ -257,8 +267,8 @@
 (function () {
   'use strict';
   var S = window.MDStrategy;
-  var FIELDS = ['apiMode','appId','accountType','accountId','symbol','mode','minPct','threshold','stopAbovePct','sampleSize','runsPerSignal','duration','stake','logClear','martingaleMode','recoveryDigit','recoveryDuration','maxRecoverySteps','maxConsecLosses','martingale','maxStake','stopLoss','takeProfit'];
-  var NUMERIC = ['recoveryDuration','maxRecoverySteps','maxConsecLosses','minPct','threshold','stopAbovePct','sampleSize','runsPerSignal','duration','stake','martingale','maxStake','stopLoss','takeProfit'];
+  var FIELDS = ['apiMode','appId','accountType','accountId','symbol','mode','minPct','threshold','stopAbovePct','waitDigits','waitUnit','sampleSize','runsPerSignal','duration','stake','logClear','martingaleMode','recoveryDigit','recoveryDuration','maxRecoverySteps','maxConsecLosses','martingale','maxStake','stopLoss','takeProfit'];
+  var NUMERIC = ['recoveryDuration','maxRecoverySteps','maxConsecLosses','minPct','threshold','stopAbovePct','waitDigits','sampleSize','runsPerSignal','duration','stake','martingale','maxStake','stopLoss','takeProfit'];
   var STORE_KEY = 'md-bot-settings';
   var $ = function (id) { return document.getElementById(id); };
 
@@ -266,22 +276,21 @@
   function loadSettings() {
     var saved = {};
     try { saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) {}
-    var s = Object.assign({}, S.DEFAULTS, saved);
+    var s = Object.assign({}, S.DEFAULTS, S.migrateSettings(saved));
     FIELDS.forEach(function (f) { $(f).value = s[f]; });
+    if (!(Number(s.stopAbovePct) > 0)) $('stopAbovePct').value = '';
     // each tab keeps its own market, so several tabs can run different indices
     try { var tabSym = sessionStorage.getItem(STORE_KEY + '-symbol'); if (tabSym) $('symbol').value = tabSym; } catch (e) {}
     if (!$('symbol').value) $('symbol').value = S.DEFAULTS.symbol;
-    $('stopAboveTrigger').checked = s.stopAboveTrigger !== false;
-    $('newDigitAfterMax').checked = s.newDigitAfterMax !== false;
-    $('stopAbovePct').disabled = !$('stopAboveTrigger').checked;
+    $('pauseOnMulti').checked = s.pauseOnMulti !== false;
     var tok = localStorage.getItem(STORE_KEY + '-token');
     if (tok) { $('token').value = tok; $('rememberToken').checked = true; }
   }
   function readSettings() {
     var s = Object.assign({}, S.DEFAULTS);
     FIELDS.forEach(function (f) { s[f] = NUMERIC.indexOf(f) >= 0 ? Number($(f).value) : $(f).value; });
-    s.stopAboveTrigger = $('stopAboveTrigger').checked;
-    s.newDigitAfterMax = $('newDigitAfterMax').checked;
+    s.pauseOnMulti = $('pauseOnMulti').checked;
+    s.waitDigits = Math.max(0, Math.round(s.waitDigits) || 0);
     s.sampleSize = Math.round(s.sampleSize); s.runsPerSignal = Math.round(s.runsPerSignal); s.duration = Math.round(s.duration);
     localStorage.setItem(STORE_KEY, JSON.stringify(s));
     try { sessionStorage.setItem(STORE_KEY + '-symbol', s.symbol); } catch (e) {}
@@ -296,7 +305,10 @@
     if (!String(s.appId).trim()) return 'Enter your App ID.';
     if (!(s.threshold > 0 && s.threshold < 100)) return 'Entry max % must be between 0 and 100.';
     if (!(s.minPct >= 0 && s.minPct <= s.threshold)) return 'Entry min % must be between 0 and Entry max %.';
-    if (s.stopAboveTrigger && !(s.stopAbovePct >= s.threshold && s.stopAbovePct <= 100)) return '"Stop runs when digit > %" must be at least Entry max % (' + s.threshold + ') – lower would stop every run before it starts.';
+    if (s.stopAbovePct > 0 && !(s.stopAbovePct >= s.threshold && s.stopAbovePct <= 100)) return '"Pause runs if digit rises above %" must be at least Entry max % (' + s.threshold + ') – lower would pause every run before it starts. Leave it empty to turn it off.';
+    if (!(s.stopAbovePct >= 0)) return '"Pause runs if digit rises above %" must be a number, or empty for off.';
+    if (s.waitUnit === 'ticks' ? !(s.waitDigits >= 0 && s.waitDigits <= 10000) : !(s.waitDigits >= 0 && s.waitDigits <= 9))
+      return '"After max runs, wait for" must be ' + (s.waitUnit === 'ticks' ? '0–10000 ticks.' : '0–9 other digits (there are only 10 digits).');
     if (s.sampleSize < 50) return 'Ticks analysed must be at least 50.';
     if (s.runsPerSignal < 1) return 'Runs per signal must be at least 1.';
     if (s.duration < 1 || s.duration > 10) return 'Duration must be 1–10 ticks.';
@@ -311,8 +323,7 @@
     return null;
   }
   function lockInputs(lock) {
-    FIELDS.concat(['token','rememberToken','resetBtn','stopAboveTrigger','newDigitAfterMax']).forEach(function (f) { $(f).disabled = lock; });
-    $('stopAbovePct').disabled = lock || !$('stopAboveTrigger').checked;
+    FIELDS.concat(['token','rememberToken','resetBtn','pauseOnMulti']).forEach(function (f) { $(f).disabled = lock; });
     ['startBtn','startBtnTop'].forEach(function (b) { $(b).disabled = lock; });
     document.querySelectorAll('#stakeChips .chip').forEach(function (b) { b.disabled = lock; });
     ['stopBtn','stopBtnTop'].forEach(function (b) { $(b).disabled = !lock; });
@@ -325,6 +336,8 @@
   var burst = null;          // { digit } while runs on a signal are in progress
   var sig = null;            // { no, digit, used }: the current signal and how many runs it has had
   var signalNo = 0;
+  var cooldown = [];         // [{ digit, left } | { digit, until }]: digits that used all their runs; how many other digits must signal first, or the tick they may trade again
+  var tickNo = 0;            // ticks received since Start
   var orphan = null;         // contract that was open when the connection dropped
   var mg = S.newMoneyState();
   var totalProfit = 0, runs = 0, wins = 0, losses = 0;
@@ -495,7 +508,7 @@
         break;
       case 'tick':
         if (msg.tick.pip_size != null) pipSize = msg.tick.pip_size;
-        digits.push(S.lastDigit(msg.tick.quote, pipSize));
+        digits.push(S.lastDigit(msg.tick.quote, pipSize)); tickNo++;
         if (digits.length > settings.sampleSize * 2) digits = digits.slice(-settings.sampleSize);
         $('lastQuote').textContent = Number(msg.tick.quote).toFixed(pipSize);
         onTick();
@@ -545,21 +558,33 @@
       return;
     }
     if (busy) return;
-    var spent = sig && settings.newDigitAfterMax && sig.used >= settings.runsPerSignal ? sig.digit : null;
+    if (sig && !sig.cooled && sig.used >= settings.runsPerSignal) {
+      // this digit used all its runs: it sits out for waitDigits other digits' signals, or waitDigits ticks
+      sig.cooled = true;
+      cooldown = cooldown.filter(function (c) { return c.digit !== sig.digit; });
+      if (settings.waitDigits > 0) cooldown.push(settings.waitUnit === 'ticks' ? { digit: sig.digit, until: tickNo + settings.waitDigits } : { digit: sig.digit, left: settings.waitDigits });
+    }
+    cooldown = cooldown.filter(function (c) { return c.until == null || tickNo < c.until; });
+    var spent = cooldown.map(function (c) { return c.digit; });
     var sc = S.scan(digits, settings, spent);
     var pick = sc.signal;
     if (!pick) {
-      if (sc.excluded) {
+      if (sc.multi && settings.pauseOnMulti) {
+        var mkey = 'multi' + sc.inRange.map(function (x) { return x.digit; }).join();
+        if (mkey !== lastBlocked) log('⏸ Paused: ' + S.describeRange(sc.inRange) + ' are all in range – waiting until only one digit is');
+        lastBlocked = mkey;
+        setStatus('Paused – ' + sc.inRange.length + ' digits in range');
+      } else if (sc.excluded) {
         var key = 'spent' + sc.excluded.digit;
         if (key !== lastBlocked) log('Digit ' + sc.excluded.digit + ' is still in range (' + sc.excluded.pct.toFixed(1) + '%) but already had ' +
-            settings.runsPerSignal + ' runs – waiting for a different digit');
+            settings.runsPerSignal + ' runs – waiting ' + cooldownLeft(sc.excluded.digit));
         lastBlocked = key;
         setStatus('Waiting for a digit other than ' + sc.excluded.digit);
       } else if (lastBlocked) { lastBlocked = ''; setStatus('Scanning…'); }
       return;
     }
     lastBlocked = '';
-    var cands = sc.inRange.filter(function (x) { return x.digit !== spent; });
+    var cands = sc.inRange.filter(function (x) { return spent.indexOf(x.digit) < 0; });
     var others = (cands.length > 1 ? ' – lowest of ' + S.describeRange(cands) : '') +
                  (sc.excluded ? ' (digit ' + sc.excluded.digit + ' skipped: already had ' + settings.runsPerSignal + ' runs)' : '');
     if (sig && sig.digit === pick.digit && sig.used < settings.runsPerSignal) {
@@ -567,12 +592,20 @@
           ' → runs ' + (sig.used + 1) + '–' + settings.runsPerSignal);
     } else {
       sig = { no: ++signalNo, digit: pick.digit, used: 0 };
+      // a new signal on another digit counts down every resting digit's wait
+      cooldown = cooldown.filter(function (c) { return c.left == null || c.digit === pick.digit || --c.left > 0; });
       if (settings.logClear !== 'off') clearLog();
       log('════ Signal #' + sig.no + ': digit ' + pick.digit + ' at ' + pick.pct.toFixed(1) + '% (range ' + settings.minPct + '–' +
           settings.threshold + '%)' + others + ' → up to ' + settings.runsPerSignal + ' runs · P/L so far ' + totalProfit.toFixed(2) + ' ════');
     }
     burst = { digit: pick.digit };
     placeTrade(burst.digit);
+  }
+  function waitText(st) { return st.waitDigits + (st.waitUnit === 'ticks' ? ' tick(s)' : ' other digit(s)'); }
+  function cooldownLeft(d) {
+    var c = cooldown.filter(function (x) { return x.digit === d; })[0];
+    if (!c) return '';
+    return c.until != null ? (c.until - tickNo) + ' more tick(s)' : 'for ' + c.left + ' other digit(s) to signal first';
   }
 
   function placeTrade(digit, label, skipChecks, duration) {
@@ -630,7 +663,7 @@
     else {
       burst = null; setStatus('Scanning…');
       log('Signal #' + sig.no + ' done: ' + sig.used + '/' + settings.runsPerSignal + ' runs on digit ' + sig.digit +
-          (settings.newDigitAfterMax ? ' – waiting for a different digit to reach ' + settings.minPct + '–' + settings.threshold + '%' : ''));
+          (settings.waitDigits > 0 ? ' – it now waits for ' + waitText(settings) + (settings.waitUnit === 'ticks' ? '' : ' to signal') : ''));
     }
   }
 
@@ -641,11 +674,11 @@
     // shown on the page: pop-ups are blocked in some in-app browsers
     if (err) { $('formError').textContent = '⚠ ' + err; $('formError').style.display = 'block'; setStatus('Not started – ' + err); log('Not started: ' + err); return; }
     $('formError').style.display = 'none';
-    running = true; busy = false; burst = null; sig = null; orphan = null; signalNo = 0; lastBlocked = ''; pendingTrade = null; buyErrors = 0; recoveryArmed = false; mgSteps = 0; consecLosses = 0;
+    running = true; busy = false; burst = null; sig = null; orphan = null; signalNo = 0; cooldown = []; tickNo = 0; lastBlocked = ''; pendingTrade = null; buyErrors = 0; recoveryArmed = false; mgSteps = 0; consecLosses = 0;
     mg = S.newMoneyState(); totalProfit = 0; runs = 0; wins = 0; losses = 0;
     $('trades').innerHTML = ''; renderStats(); lockInputs(true);
-    log('Bot started: ' + settings.symbol + ' · ' + settings.mode + ' · entry ' + settings.minPct + '–' + settings.threshold + '% (lowest digit first) · max ' +
-        settings.runsPerSignal + ' runs per digit' + (settings.newDigitAfterMax ? ', then a different digit' : '') + ' · ' + settings.duration + '-tick contracts · stop runs above ' + (settings.stopAboveTrigger ? settings.stopAbovePct + '%' : 'off') + ' · SL ' + settings.stopLoss + ' / TP ' + settings.takeProfit);
+    log('Bot started: ' + settings.symbol + ' · ' + settings.mode + ' · entry ' + settings.minPct + '–' + settings.threshold + '%' + (settings.pauseOnMulti ? ' (pause while 2+ digits in range)' : ' (lowest digit first)') + ' · max ' +
+        settings.runsPerSignal + ' runs per digit' + (settings.waitDigits > 0 ? ', then wait for ' + waitText(settings) : '') + ' · ' + settings.duration + '-tick contracts · pause runs above ' + (settings.stopAbovePct > 0 ? settings.stopAbovePct + '%' : 'off') + ' · SL ' + settings.stopLoss + ' / TP ' + settings.takeProfit);
     connect();
   }
   function stop(reason) {
@@ -660,7 +693,6 @@
   }
 
   $('startBtn').onclick = $('startBtnTop').onclick = function () { if (!running) start(); };
-  $('stopAboveTrigger').addEventListener('change', function () { $('stopAbovePct').disabled = !this.checked; });
   $('clearLogBtn').onclick = clearLog;
   $('clearTradesBtn').onclick = function () { $('trades').innerHTML = ''; };
   $('clearAllBtn').onclick = function () {
@@ -671,14 +703,14 @@
   };
   $('stopBtn').onclick = $('stopBtnTop').onclick = function () { if (running) stop('Stopped by user'); };
   $('resetBtn').onclick = function () { localStorage.removeItem(STORE_KEY); loadSettings(); settings = readSettings(); renderDigits(); refreshPanels(); };
-  FIELDS.concat(['stopAboveTrigger','newDigitAfterMax']).forEach(function (f) { $(f).addEventListener('change', function () { if (!running) { settings = readSettings(); renderDigits(); } }); });
+  FIELDS.concat(['pauseOnMulti']).forEach(function (f) { $(f).addEventListener('change', function () { if (!running) { settings = readSettings(); renderDigits(); } }); });
 
   // ---------- settings shared by every open tab ----------
   // A change saved in one tab is copied into the others, running bots included.
   // The market and the connection stay per tab.
   var PER_TAB = ['symbol','apiMode','appId','accountType','accountId','currency'];
-  var LABELS = { minPct:'Entry min %', threshold:'Entry max %', stopAbovePct:'Stop above %', stopAboveTrigger:'Stop runs above %',
-    sampleSize:'Ticks analysed', runsPerSignal:'Max runs', newDigitAfterMax:'Wait for a different digit', duration:'Duration',
+  var LABELS = { minPct:'Entry min %', threshold:'Entry max %', stopAbovePct:'Pause runs above %', pauseOnMulti:'Pause while 2+ digits in range',
+    sampleSize:'Ticks analysed', runsPerSignal:'Max runs', waitDigits:'Wait after max runs', waitUnit:'Wait counted in', duration:'Duration',
     stake:'Stake', maxStake:'Max stake', stopLoss:'Stop loss', takeProfit:'Take profit', martingaleMode:'Martingale',
     recoveryDigit:'Martingale digit', recoveryDuration:'Martingale ticks', maxRecoverySteps:'Max martingale trades',
     martingale:'Multiplier', maxConsecLosses:'Losses in a row', logClear:'Auto-clear log', mode:'Contract' };
@@ -692,10 +724,9 @@
     var keepSym = $('symbol').value;
     var typing = document.activeElement && document.activeElement.id;   // never overwrite a field being edited here
     FIELDS.forEach(function (f) { if (PER_TAB.indexOf(f) < 0 && f in incoming && f !== typing) $(f).value = incoming[f]; });
-    if ('stopAboveTrigger' in incoming) $('stopAboveTrigger').checked = !!incoming.stopAboveTrigger;
-    if ('newDigitAfterMax' in incoming) $('newDigitAfterMax').checked = !!incoming.newDigitAfterMax;
+    if ('pauseOnMulti' in incoming) $('pauseOnMulti').checked = !!incoming.pauseOnMulti;
+    if (typing !== 'stopAbovePct' && !(Number(incoming.stopAbovePct) > 0)) $('stopAbovePct').value = '';
     $('symbol').value = keepSym;
-    $('stopAbovePct').disabled = running || !$('stopAboveTrigger').checked;
     refreshPanels();
     var desc = changed.map(function (k) { return LABELS[k] + ' ' + current[k] + ' → ' + incoming[k]; }).join(', ');
     if (!running) { settings = readFormOnly(); renderDigits(); log('Settings updated from another tab: ' + desc); return; }
@@ -717,10 +748,38 @@
   function readFormOnly() {
     var s = Object.assign({}, S.DEFAULTS);
     FIELDS.forEach(function (f) { s[f] = NUMERIC.indexOf(f) >= 0 ? Number($(f).value) : $(f).value; });
-    s.stopAboveTrigger = $('stopAboveTrigger').checked; s.newDigitAfterMax = $('newDigitAfterMax').checked;
+    s.pauseOnMulti = $('pauseOnMulti').checked; s.waitDigits = Math.max(0, Math.round(s.waitDigits) || 0);
     return s;
   }
 
+
+  // ---------- info bubbles (hover with a mouse, tap on touch, focus with the keyboard) ----------
+  var tipBox = $('tipBox'), tipFor = null, tipPinned = false;
+  function showTip(btn) {
+    tipFor = btn; tipBox.textContent = btn.dataset.tip; tipBox.style.display = 'block';
+    document.querySelectorAll('.tip.on').forEach(function (b) { b.classList.remove('on'); }); btn.classList.add('on');
+    var r = btn.getBoundingClientRect(), w = Math.min(280, window.innerWidth - 16);
+    tipBox.style.maxWidth = w + 'px';
+    var left = Math.max(8, Math.min(r.left + r.width / 2 - tipBox.offsetWidth / 2, window.innerWidth - tipBox.offsetWidth - 8));
+    var top = r.bottom + 8;
+    if (top + tipBox.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - tipBox.offsetHeight - 8);
+    tipBox.style.left = left + 'px'; tipBox.style.top = top + 'px';
+  }
+  function hideTip() { tipBox.style.display = 'none'; if (tipFor) tipFor.classList.remove('on'); tipFor = null; tipPinned = false; }
+  document.querySelectorAll('.tip').forEach(function (b) {
+    b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') showTip(b); });
+    b.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !tipPinned) hideTip(); });
+    b.addEventListener('focus', function () { showTip(b); });
+    b.addEventListener('blur', function () { hideTip(); });
+    b.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (tipFor === b && tipPinned) { hideTip(); return; }
+      showTip(b); tipPinned = true;
+    });
+  });
+  document.addEventListener('click', function (e) { if (tipFor && !e.target.closest('.tip')) hideTip(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
+  window.addEventListener('scroll', function () { if (tipFor) hideTip(); }, true);
 
   // ---------- folding, stake chips, risk preview ----------
   var FOLD_KEY = STORE_KEY + '-folds';
